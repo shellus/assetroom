@@ -1,0 +1,17 @@
+.git
+README.local.md
+assetroom.md
+config.yaml
+.assetroom.json
+.assetroom-state.json
+data/
+dist/
+backups/
+*.db
+*.db-shm
+*.db-wal
+*.log
+*.exe
+web/node_modules
+web/dist/*
+!web/dist/.gitkeep

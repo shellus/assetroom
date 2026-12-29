@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" role="img" aria-labelledby="t d">
+<title id="t">assetroom：别再把资产放在一台特定的电脑上</title>
+<desc id="d">主机、代码、部署包和凭据按项目归档在 assetroom。原来的电脑连不上时，新电脑用个人全量模板的 Key 看到全部资产，公司电脑用公司开发模板只看到公司项目与通用资产，手机里的云端 Agent 用单项目模板只看到个人博客与通用资产。</desc>
+<style>
+.t{font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+@keyframes r0{0%,23%{opacity:1}25%,41%{opacity:1}45%,61%{opacity:0.22}65%,81%{opacity:1}84%,100%{opacity:1}}.r0{animation:r0 16s linear infinite}
+@keyframes r1{0%,23%{opacity:1}25%,41%{opacity:1}45%,61%{opacity:0.22}65%,81%{opacity:0.22}84%,100%{opacity:1}}.r1{animation:r1 16s linear infinite}
+@keyframes r2{0%,23%{opacity:1}25%,41%{opacity:1}45%,61%{opacity:1}65%,81%{opacity:0.22}84%,100%{opacity:1}}.r2{animation:r2 16s linear infinite}
+@keyframes r3{0%,23%{opacity:1}25%,41%{opacity:1}45%,61%{opacity:1}65%,81%{opacity:1}84%,100%{opacity:1}}.r3{animation:r3 16s linear infinite}
+@keyframes ok{0%,10%{opacity:1}12%,97%{opacity:0}100%{opacity:1}}.ok{animation:ok 16s linear infinite}
+@keyframes bad{0%,10%{opacity:0}12%,96%{opacity:1}99%,100%{opacity:0}}.bad{animation:bad 16s linear infinite}
+@keyframes dim{0%,10%{opacity:1}12%,96%{opacity:.5}100%{opacity:1}}.dim{animation:dim 16s linear infinite}
+@keyframes d0{0%,21%{opacity:.0}24%,96%{opacity:1}99%,100%{opacity:0}}.d0{animation:d0 16s linear infinite}
+@keyframes k0{0%,24%{opacity:0;transform:translateX(24px)}27%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}.k0{animation:k0 16s linear infinite}
+@keyframes g00{0%,29%{opacity:0;transform:translate(-610px,71px)}29.6%{opacity:1;transform:translate(-610px,71px);animation-timing-function:ease-in-out}34%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}.g00{animation:g00 16s linear infinite}
+@keyframes g01{0%,31%{opacity:0;transform:translate(-610px,123px)}31.6%{opacity:1;transform:translate(-610px,123px);animation-timing-function:ease-in-out}36%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}.g01{animation:g01 16s linear infinite}
+@keyframes g02{0%,33%{opacity:0;transform:translate(-610px,175px)}33.6%{opacity:1;transform:translate(-610px,175px);animation-timing-function:ease-in-out}38%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}.g02{animation:g02 16s linear infinite}
+@keyframes g03{0%,35%{opacity:0;transform:translate(-610px,227px)}35.6%{opacity:1;transform:translate(-610px,227px);animation-timing-function:ease-in-out}40%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}.g03{animation:g03 16s linear infinite}
+@keyframes d1{0%,41%{opacity:.0}44%,96%{opacity:1}99%,100%{opacity:0}}.d1{animation:d1 16s linear infinite}
+@keyframes k1{0%,44%{opacity:0;transform:translateX(24px)}47%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}.k1{animation:k1 16s linear infinite}
+@keyframes g10{0%,49%{opacity:0;transform:translate(-610px,35px)}49.6%{opacity:1;transform:translate(-610px,35px);animation-timing-function:ease-in-out}54%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}.g10{animation:g10 16s linear infinite}
+@keyframes g11{0%,51%{opacity:0;transform:translate(-610px,87px)}51.6%{opacity:1;transform:translate(-610px,87px);animation-timing-function:ease-in-out}56%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}.g11{animation:g11 16s linear infinite}
+@keyframes d2{0%,61%{opacity:.0}64%,96%{opacity:1}99%,100%{opacity:0}}.d2{animation:d2 16s linear infinite}
+@keyframes k2{0%,64%{opacity:0;transform:translateX(24px)}67%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}.k2{animation:k2 16s linear infinite}
+@keyframes g20{0%,69%{opacity:0;transform:translate(-660px,-336px)}69.6%{opacity:1;transform:translate(-660px,-336px);animation-timing-function:ease-in-out}74%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}.g20{animation:g20 16s linear infinite}
+@keyframes g21{0%,71%{opacity:0;transform:translate(-660px,-151px)}71.6%{opacity:1;transform:translate(-660px,-151px);animation-timing-function:ease-in-out}76%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}.g21{animation:g21 16s linear infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.ok{opacity:0}}
+</style>
+<rect width="960" height="720" rx="18" fill="#0b1720"/>
+<text x="480" y="50" class="t " text-anchor="middle" font-size="32" font-weight="700" fill="#f8fafc">别再把资产放在一台特定的电脑上</text>
+<text x="480" y="84" class="t " text-anchor="middle" font-size="18" font-weight="400" fill="#94a3b8">放进 assetroom，按项目归好；任何环境凭 Key 取用该看的部分</text>
+<rect x="36" y="112" width="400" height="394" rx="16" fill="#0a2529" stroke="#2dd4bf" stroke-width="2.5"/>
+<text x="236" y="148" class="t " text-anchor="middle" font-size="23" font-weight="700" fill="#5eead4">assetroom</text>
+<g class="r0"><rect x="50" y="170" width="372" height="72" rx="11" fill="#113338"/><rect x="50" y="184" width="4" height="44" rx="2" fill="#2dd4bf"/>
+<text x="68" y="203" class="t " text-anchor="start" font-size="18" font-weight="600" fill="#f0fdfa">个人博客</text>
+<text x="68" y="225" class="t " text-anchor="start" font-size="14" font-weight="400" fill="#2dd4bf">个人</text>
+<g transform="translate(179 184) scale(1.08333)" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M12 7.5h5M12 16.5h5"/></g>
+<text x="192" y="229" class="t " text-anchor="middle" font-size="13.5" font-weight="400" fill="#b6c8cf">主机</text>
+<g transform="translate(243 184) scale(1.08333)" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></g>
+<text x="256" y="229" class="t " text-anchor="middle" font-size="13.5" font-weight="400" fill="#b6c8cf">项目</text>
+<g transform="translate(307 184) scale(1.08333)" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l9 5v9l-9 5-9-5v-9zM3 7.5l9 5 9-5M12 12.5v9"/></g>
+<text x="320" y="229" class="t " text-anchor="middle" font-size="13.5" font-weight="400" fill="#b6c8cf">部署包</text>
+<g transform="translate(371 184) scale(1.08333)" fill="none" stroke="#fb7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9M16 7l3.5 3.5M13.5 9.500l2 2"/></g>
+<text x="384" y="229" class="t " text-anchor="middle" font-size="13.5" font-weight="400" fill="#b6c8cf">凭据</text>
+</g>
+<g class="r1"><rect x="50" y="252" width="372" height="72" rx="11" fill="#113338"/><rect x="50" y="266" width="4" height="44" rx="2" fill="#2dd4bf"/>
+<text x="68" y="285" class="t " text-anchor="start" font-size="18" font-weight="600" fill="#f0fdfa">记账应用</text>
+<text x="68" y="307" class="t " text-anchor="start" font-size="14" font-weight="400" fill="#2dd4bf">个人</text>
+<g transform="translate(179 266) scale(1.08333)" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M12 7.5h5M12 16.5h5"/></g>
+<text x="192" y="311" class="t " text-anchor="middle" font-size="13.5" font-weight="400" fill="#b6c8cf">主机</text>
+<g transform="translate(243 266) scale(1.08333)" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></g>
+<text x="256" y="311" class="t " text-anchor="middle" font-size="13.5" font-weight="400" fill="#b6c8cf">项目</text>
+<g transform="translate(307 266) scale(1.08333)" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l9 5v9l-9 5-9-5v-9zM3 7.5l9 5 9-5M12 12.5v9"/></g>
+<text x="320" y="311" class="t " text-anchor="middle" font-size="13.5" font-weight="400" fill="#b6c8cf">部署包</text>
+<g transform="translate(371 266) scale(1.08333)" fill="none" stroke="#fb7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9M16 7l3.5 3.5M13.5 9.500l2 2"/></g>
+<text x="384" y="311" class="t " text-anchor="middle" font-size="13.5" font-weight="400" fill="#b6c8cf">凭据</text>
+</g>
+<g class="r2"><rect x="50" y="334" width="372" height="72" rx="11" fill="#113338"/><rect x="50" y="348" width="4" height="44" rx="2" fill="#fbbf24"/>
+<text x="68" y="367" class="t " text-anchor="start" font-size="18" font-weight="600" fill="#f0fdfa">公司商城</text>
+<text x="68" y="389" class="t " text-anchor="start" font-size="14" font-weight="400" fill="#fbbf24">公司</text>
+<g transform="translate(179 348) scale(1.08333)" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M12 7.5h5M12 16.5h5"/></g>
+<text x="192" y="393" class="t " text-anchor="middle" font-size="13.5" font-weight="400" fill="#b6c8cf">主机</text>
+<g transform="translate(243 348) scale(1.08333)" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></g>
+<text x="256" y="393" class="t " text-anchor="middle" font-size="13.5" font-weight="400" fill="#b6c8cf">项目</text>
+<g transform="translate(307 348) scale(1.08333)" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l9 5v9l-9 5-9-5v-9zM3 7.5l9 5 9-5M12 12.5v9"/></g>
+<text x="320" y="393" class="t " text-anchor="middle" font-size="13.5" font-weight="400" fill="#b6c8cf">部署包</text>
+<g transform="translate(371 348) scale(1.08333)" fill="none" stroke="#fb7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9M16 7l3.5 3.5M13.5 9.500l2 2"/></g>
+<text x="384" y="393" class="t " text-anchor="middle" font-size="13.5" font-weight="400" fill="#b6c8cf">凭据</text>
+</g>
+<g class="r3"><rect x="50" y="416" width="372" height="72" rx="11" fill="#113338"/><rect x="50" y="430" width="4" height="44" rx="2" fill="#a78bfa"/>
+<text x="68" y="449" class="t " text-anchor="start" font-size="18" font-weight="600" fill="#f0fdfa">通用</text>
+<text x="68" y="471" class="t " text-anchor="start" font-size="14" font-weight="400" fill="#a78bfa">共享</text>
+<g transform="translate(179 430) scale(1.08333)" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></g>
+<text x="192" y="475" class="t " text-anchor="middle" font-size="13.5" font-weight="400" fill="#b6c8cf">技能</text>
+<g transform="translate(249 430) scale(1.08333)" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.500h8l5 5v14H6zM14 2.500v5h5M9 12h7M9 16h7"/></g>
+<text x="262" y="475" class="t " text-anchor="middle" font-size="13.5" font-weight="400" fill="#b6c8cf">全局指令</text>
+</g>
+<g class="dim"><rect x="158" y="556" width="156" height="96" rx="9" fill="#13242f" stroke="#64748b" stroke-width="2.5"/><path d="M144 657h184l-8 9h-168z" fill="#64748b"/></g>
+<g class="ok"><path d="M236 512v38" stroke="#5eead4" stroke-width="3" stroke-dasharray="6 6"/><text x="236" y="611" class="t " text-anchor="middle" font-size="18" font-weight="400" fill="#5eead4">工作中</text><text x="236" y="694" class="t " text-anchor="middle" font-size="17" font-weight="400" fill="#cbd5e1">原来的电脑</text></g>
+<g class="bad"><path d="M229 524l14 14M243 524l-14 14" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/><g fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"><path d="M210 590a37 37 0 0 1 52 0M221 602a21 21 0 0 1 30 0M213 622l46-46"/></g><circle cx="236" cy="614" r="3.5" fill="#fbbf24"/><text x="236" y="694" class="t " text-anchor="middle" font-size="17" font-weight="400" fill="#fde68a">原来的电脑：连不上也没关系</text></g>
+<g class="d0">
+<rect x="662" y="112" width="250" height="132" rx="9" fill="#13242f" stroke="#94a3b8" stroke-width="2.5"/><path d="M648 249h278l-8 9h-262z" fill="#94a3b8"/>
+<text x="787" y="284" class="t " text-anchor="middle" font-size="17" font-weight="400" fill="#cbd5e1">新电脑：全部可见</text></g>
+<g class="k0"><path d="M440 178h24M620 178h24" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-dasharray="5 5"/><rect x="466" y="147" width="152" height="62" rx="12" fill="#0f766e" stroke="#5eead4"/><g transform="translate(477 167) scale(0.916667)" fill="none" stroke="#ccfbf1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9M16 7l3.5 3.5M13.5 9.500l2 2"/></g><text x="508" y="172" class="t " text-anchor="start" font-size="14" font-weight="400" fill="#ccfbf1">URL + Key</text><text x="508" y="195" class="t " text-anchor="start" font-size="18" font-weight="700" fill="#fff">个人全量</text></g>
+<g class="g00"><rect x="670" y="119" width="234" height="27" rx="7" fill="#17444a"/><rect x="670" y="124" width="3" height="17" rx="1.5" fill="#2dd4bf"/>
+<text x="682" y="138" class="t " text-anchor="start" font-size="14.5" font-weight="400" fill="#f0fdfa">个人博客</text>
+<g transform="translate(767 123.5) scale(0.75)" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M12 7.5h5M12 16.5h5"/></g>
+<g transform="translate(801 123.5) scale(0.75)" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></g>
+<g transform="translate(835 123.5) scale(0.75)" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l9 5v9l-9 5-9-5v-9zM3 7.5l9 5 9-5M12 12.5v9"/></g>
+<g transform="translate(869 123.5) scale(0.75)" fill="none" stroke="#fb7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9M16 7l3.5 3.5M13.5 9.500l2 2"/></g>
+</g>
+<g class="g01"><rect x="670" y="149" width="234" height="27" rx="7" fill="#17444a"/><rect x="670" y="154" width="3" height="17" rx="1.5" fill="#2dd4bf"/>
+<text x="682" y="168" class="t " text-anchor="start" font-size="14.5" font-weight="400" fill="#f0fdfa">记账应用</text>
+<g transform="translate(767 153.5) scale(0.75)" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M12 7.5h5M12 16.5h5"/></g>
+<g transform="translate(801 153.5) scale(0.75)" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></g>
+<g transform="translate(835 153.5) scale(0.75)" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l9 5v9l-9 5-9-5v-9zM3 7.5l9 5 9-5M12 12.5v9"/></g>
+<g transform="translate(869 153.5) scale(0.75)" fill="none" stroke="#fb7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9M16 7l3.5 3.5M13.5 9.500l2 2"/></g>
+</g>
+<g class="g02"><rect x="670" y="179" width="234" height="27" rx="7" fill="#17444a"/><rect x="670" y="184" width="3" height="17" rx="1.5" fill="#fbbf24"/>
+<text x="682" y="198" class="t " text-anchor="start" font-size="14.5" font-weight="400" fill="#f0fdfa">公司商城</text>
+<g transform="translate(767 183.5) scale(0.75)" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M12 7.5h5M12 16.5h5"/></g>
+<g transform="translate(801 183.5) scale(0.75)" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></g>
+<g transform="translate(835 183.5) scale(0.75)" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l9 5v9l-9 5-9-5v-9zM3 7.5l9 5 9-5M12 12.5v9"/></g>
+<g transform="translate(869 183.5) scale(0.75)" fill="none" stroke="#fb7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9M16 7l3.5 3.5M13.5 9.500l2 2"/></g>
+</g>
+<g class="g03"><rect x="670" y="209" width="234" height="27" rx="7" fill="#17444a"/><rect x="670" y="214" width="3" height="17" rx="1.5" fill="#a78bfa"/>
+<text x="682" y="228" class="t " text-anchor="start" font-size="14.5" font-weight="400" fill="#f0fdfa">通用</text>
+<g transform="translate(767 213.5) scale(0.75)" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></g>
+<g transform="translate(801 213.5) scale(0.75)" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.500h8l5 5v14H6zM14 2.500v5h5M9 12h7M9 16h7"/></g>
+</g>
+<g class="d1">
+<rect x="662" y="312" width="250" height="132" rx="9" fill="#13242f" stroke="#94a3b8" stroke-width="2.5"/><path d="M648 449h278l-8 9h-262z" fill="#94a3b8"/>
+<text x="787" y="484" class="t " text-anchor="middle" font-size="17" font-weight="400" fill="#cbd5e1">公司电脑：只见公司项目</text></g>
+<g class="k1"><path d="M440 378h24M620 378h24" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-dasharray="5 5"/><rect x="466" y="347" width="152" height="62" rx="12" fill="#0f766e" stroke="#5eead4"/><g transform="translate(477 367) scale(0.916667)" fill="none" stroke="#ccfbf1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9M16 7l3.5 3.5M13.5 9.500l2 2"/></g><text x="508" y="372" class="t " text-anchor="start" font-size="14" font-weight="400" fill="#ccfbf1">URL + Key</text><text x="508" y="395" class="t " text-anchor="start" font-size="18" font-weight="700" fill="#fff">公司开发</text></g>
+<g class="g10"><rect x="670" y="319" width="234" height="27" rx="7" fill="#17444a"/><rect x="670" y="324" width="3" height="17" rx="1.5" fill="#fbbf24"/>
+<text x="682" y="338" class="t " text-anchor="start" font-size="14.5" font-weight="400" fill="#f0fdfa">公司商城</text>
+<g transform="translate(767 323.5) scale(0.75)" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M12 7.5h5M12 16.5h5"/></g>
+<g transform="translate(801 323.5) scale(0.75)" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></g>
+<g transform="translate(835 323.5) scale(0.75)" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l9 5v9l-9 5-9-5v-9zM3 7.5l9 5 9-5M12 12.5v9"/></g>
+</g>
+<g class="g11"><rect x="670" y="349" width="234" height="27" rx="7" fill="#17444a"/><rect x="670" y="354" width="3" height="17" rx="1.5" fill="#a78bfa"/>
+<text x="682" y="368" class="t " text-anchor="start" font-size="14.5" font-weight="400" fill="#f0fdfa">通用</text>
+<g transform="translate(767 353.5) scale(0.75)" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></g>
+<g transform="translate(801 353.5) scale(0.75)" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.500h8l5 5v14H6zM14 2.500v5h5M9 12h7M9 16h7"/></g>
+</g>
+<g class="d2">
+<rect x="710" y="508" width="154" height="150" rx="17" fill="#13242f" stroke="#94a3b8" stroke-width="2.5"/><rect x="769" y="515" width="36" height="4" rx="2" fill="#64748b"/>
+<text x="787" y="684" class="t " text-anchor="middle" font-size="17" font-weight="400" fill="#cbd5e1">手机云端 Agent：只见博客</text></g>
+<g class="k2"><path d="M438 470h14v108h12M620 578h84" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-dasharray="5 5"/><rect x="466" y="547" width="152" height="62" rx="12" fill="#0f766e" stroke="#5eead4"/><g transform="translate(477 567) scale(0.916667)" fill="none" stroke="#ccfbf1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9M16 7l3.5 3.5M13.5 9.500l2 2"/></g><text x="508" y="572" class="t " text-anchor="start" font-size="14" font-weight="400" fill="#ccfbf1">URL + Key</text><text x="508" y="595" class="t " text-anchor="start" font-size="18" font-weight="700" fill="#fff">单项目</text></g>
+<g class="g20"><rect x="720" y="526" width="134" height="56" rx="7" fill="#17444a"/><rect x="720" y="531" width="3" height="46" rx="1.5" fill="#2dd4bf"/>
+<text x="732" y="546" class="t " text-anchor="start" font-size="14.5" font-weight="400" fill="#f0fdfa">个人博客</text>
+<g transform="translate(732.5 555.5) scale(0.791667)" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M12 7.5h5M12 16.5h5"/></g>
+<g transform="translate(766.5 555.5) scale(0.791667)" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></g>
+<g transform="translate(800.5 555.5) scale(0.791667)" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l9 5v9l-9 5-9-5v-9zM3 7.5l9 5 9-5M12 12.5v9"/></g>
+</g>
+<g class="g21"><rect x="720" y="587" width="134" height="56" rx="7" fill="#17444a"/><rect x="720" y="592" width="3" height="46" rx="1.5" fill="#a78bfa"/>
+<text x="732" y="607" class="t " text-anchor="start" font-size="14.5" font-weight="400" fill="#f0fdfa">通用</text>
+<g transform="translate(732.5 616.5) scale(0.791667)" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></g>
+<g transform="translate(766.5 616.5) scale(0.791667)" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.500h8l5 5v14H6zM14 2.500v5h5M9 12h7M9 16h7"/></g>
+</g>
+</svg>

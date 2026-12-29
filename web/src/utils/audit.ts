@@ -1,0 +1,37 @@
+const ACTION_LABELS: Record<string, string> = {
+  admin_login: '登录',
+  admin_login_failed: '尝试登录',
+  admin_logout: '退出登录',
+  admin_change_password: '修改密码',
+  admin_create_asset: '添加',
+  admin_update_asset: '修改',
+  admin_upload_archive: '上传文件到',
+  admin_delete_asset: '删除',
+  admin_rollback_asset: '恢复旧版本',
+  admin_batch_tags: '批量更新标签',
+  create_environment: '添加环境',
+  update_environment: '修改环境',
+  rotate_environment_token: '更换授权码',
+  revoke_environment: '停用环境',
+  create_template: '新建模板',
+  update_template: '修改模板',
+  delete_template: '删除模板',
+  env_auth_failed: '使用无效的授权码',
+  overview: '查看资产目录',
+  list_assets: '查看资产列表',
+  read_asset: '读取',
+  read_revision: '读取历史版本',
+  read_archive: '下载',
+  read_raw_file: '读取文件',
+  create_asset: '添加',
+  update_asset: '修改',
+  write_asset: '写入',
+  upload_archive: '上传文件到',
+  delete_asset: '删除',
+  export_hosts: '导出主机清单',
+  export_projects: '导出项目清单',
+};
+
+export function auditActionLabel(action: string): string {
+  return ACTION_LABELS[action] ?? action;
+}

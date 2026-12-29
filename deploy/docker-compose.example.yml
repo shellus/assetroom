@@ -1,0 +1,29 @@
+# assetroom 服务端 Docker Compose 部署示例（复制至外层部署目录的 docker-compose.yml 后按实际环境调整）
+services:
+  assetroom:
+    image: ghcr.io/shellus/assetroom:latest
+    # 从源码构建时改用：
+    # build:
+    #   context: ./source
+    #   dockerfile: deploy/Dockerfile
+    container_name: assetroom
+    restart: unless-stopped
+    volumes:
+      # 挂载整个配置目录（而非单文件），以支持首次管理员明文密码自动升级为 bcrypt 时的同目录临时文件原子 rename
+      - ./config:/etc/assetroom
+      - ./data:/data
+      - ./backups:/backups
+    networks:
+      - nginx
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8090/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+networks:
+  nginx:
+    external: true

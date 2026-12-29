@@ -1,0 +1,25 @@
+# assetroom 服务端运行配置示例（复制为 config.yaml 后按实际环境修改，config.yaml 不入库）
+version: 1
+
+# HTTP 监听地址（生产环境建议仅监听容器内网或回环地址，经反向代理终止 TLS）
+listen: "127.0.0.1:8090"
+
+# 数据存储根目录（相对路径基于配置文件所在目录解析，存放 assetroom.db 与 blobs/）
+data_dir: "./data"
+
+# 单个文件上传上限（字节，默认 20 MiB = 20971520；超过上限的资产请改存 pointer 类型）
+max_file_bytes: 20971520
+
+# 多文件包（deploy / skill）单次归档总大小上限（字节，默认 50 MiB = 52428800）
+max_archive_bytes: 52428800
+
+# 允许读取 X-Forwarded-For / X-Real-IP / X-Forwarded-Proto 的可信反向代理 IP 或 CIDR
+trusted_proxies:
+  - "127.0.0.1/32"
+  - "::1/128"
+
+# 站点管理员认证
+admin:
+  # 首次启动可填明文（UTF-8 不超过 72 字节），通过配置校验后自动以 bcrypt cost 12 哈希并原子回写原字段；
+  # 也可直接填入合法的 $2a$ / $2b$ / $2y$ bcrypt 哈希。不允许为空，保留下方占位值时拒绝启动。
+  password: "CHANGE_ME_ADMIN_PASSWORD"

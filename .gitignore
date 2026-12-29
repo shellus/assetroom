@@ -1,0 +1,18 @@
+# 运行配置与本地数据
+config.yaml
+/data/
+/backups/
+/dist/
+/assetroom
+/assetroom.exe
+
+# 前端依赖与构建产物
+/web/node_modules/
+/web/dist/*
+!/web/dist/.gitkeep
+
+# 本机私有说明与前期对话导出（不入库）
+README.local.md
+assetroom.md
+.assetroom.json
+.assetroom-state.json

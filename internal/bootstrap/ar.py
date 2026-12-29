@@ -269,11 +269,8 @@ def write_utf8_lf(path: Path, text: str) -> None:
 
 
 def write_private_json(path: Path, data: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
-    write_utf8_lf(path, text)
-    if os.name != "nt":
-        os.chmod(path, 0o600)
+    write_atomic(path, text.encode("utf-8"))
 
 
 def write_atomic(path: Path, data: bytes, mode: int = 0o600) -> None:
@@ -1369,9 +1366,7 @@ def cmd_setup_git(args: argparse.Namespace) -> int:
             existing_lines.append(new_line)
             configured_hosts.append(host)
 
-    write_utf8_lf(cred_file, "\n".join(existing_lines) + "\n")
-    if os.name != "nt":
-        os.chmod(cred_file, 0o600)
+    write_atomic(cred_file.resolve(), ("\n".join(existing_lines) + "\n").encode("utf-8"))
 
     # 先写入空值重置系统级 gitconfig 中预置的 manager/osxkeychain 等交互式 helper，避免无头 Agent 进程挂起
     subprocess.run(["git", "config", "--global", "--replace-all", "credential.helper", ""], check=True)
@@ -1431,15 +1426,12 @@ def cmd_setup_ssh(args: argparse.Namespace) -> int:
                         if not config_text:
                             config_text = fp.read_text(encoding="utf-8")
                     elif not name_low.endswith(".pub") and not key_written:
-                        key_dest.write_bytes(fp.read_bytes())
-                        if os.name != "nt":
-                            os.chmod(key_dest, 0o600)
+                        write_atomic(key_dest, fp.read_bytes())
                         key_written = True
 
             if not key_written and spec.get("private_key"):
-                write_utf8_lf(key_dest, str(spec["private_key"]).rstrip() + "\n")
-                if os.name != "nt":
-                    os.chmod(key_dest, 0o600)
+                key_text = str(spec["private_key"]).rstrip() + "\n"
+                write_atomic(key_dest, key_text.replace("\r\n", "\n").encode("utf-8"))
                 key_written = True
 
             if not key_written:

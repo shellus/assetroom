@@ -123,6 +123,7 @@ jobs:
           load: true
           provenance: false
           tags: ${{ env.IMAGE }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
       - name: Verify embedded commit and push
         run: |
           docker run --rm "$IMAGE" version | tee version.json

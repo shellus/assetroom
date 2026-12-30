@@ -268,7 +268,12 @@ export function AssetDetail({ kind, slug, meta, onChanged, embedded = false, lin
           )}
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <AssetAvatar kind={asset.kind} slug={asset.slug} title={asset.title} size="lg" />
-            <h1 className="page-title">{asset.title}</h1>
+            <div style={{ minWidth: 0 }}>
+              <h1 className="page-title">{asset.title}</h1>
+              <span className="mono text-muted" style={{ overflowWrap: 'anywhere' }}>
+                {asset.slug}
+              </span>
+            </div>
           </div>
           <div className="action-row" style={{ marginTop: '8px' }}>
             <span className="text-muted">{KIND_LABELS[asset.kind as AssetKind] ?? asset.kind}</span>

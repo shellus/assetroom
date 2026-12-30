@@ -12,6 +12,7 @@ import {
 } from '@mantine/core';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  Archive,
   ChevronDown,
   ChevronUp,
   LayoutGrid,
@@ -22,6 +23,7 @@ import {
   Search,
   Tag,
   Tags,
+  Trash2,
   type LucideIcon,
 } from 'lucide-react';
 import { adminApi, buildTarGzFromBrowserFiles } from '../api/client';
@@ -41,11 +43,17 @@ import {
   tagLabel,
 } from '../utils/format';
 import { loadAllAssets } from '../utils/assets';
-import { groupLabel, groupProjects, matchesKeyword } from '../utils/group';
+import { assetStatus, groupLabel, groupProjects, matchesKeyword } from '../utils/group';
 import { initialSpec, requireSpec, specToText } from '../utils/spec';
 
 /** “全部”里每组先显示的行数 */
 const PREVIEW_ROWS = 2;
+
+/** 搜索时另列的非在用资产；下划线开头，不与 system: 标签的分组重名 */
+const INACTIVE_SECTIONS = [
+  { status: 'archived', key: '_archived', label: '已归档', icon: Archive },
+  { status: 'deleted', key: '_deleted', label: '已删除', icon: Trash2 },
+] as const;
 
 interface Section {
   id: string;
@@ -118,7 +126,10 @@ export function AssetsPage({ meta, onMetaRefresh }: AssetsPageProps) {
     setLoading(true);
     setError('');
     try {
-      const [active, archived] = await Promise.all([loadAllAssets(), loadAllAssets(true)]);
+      const [active, archived] = await Promise.all([
+        loadAllAssets({ include_deleted: true }),
+        loadAllAssets({ archived: true }),
+      ]);
       setAssets([...active, ...archived]);
     } catch (err) {
       setError(friendlyError(err, '资产列表加载失败'));
@@ -141,20 +152,29 @@ export function AssetsPage({ meta, onMetaRefresh }: AssetsPageProps) {
 
   const matched = useMemo(
     () =>
-      assets.filter(
-        (a) =>
-          Boolean(a.archived_at) === (filters.archived === '1') &&
+      assets.filter((a) => {
+        const status = assetStatus(a);
+        // 平时只列在用资产；搜索时连同已归档、已删除的一起找，已删除的不能批量改标签
+        const inScope =
+          filters.archived === '1'
+            ? status === 'archived'
+            : status === 'active' || (filters.q !== '' && !(selecting && status === 'deleted'));
+        return (
+          inScope &&
           (!filters.tag || a.tags.includes(filters.tag)) &&
           (filters.untagged !== '1' || a.tags.length === 0) &&
-          matchesKeyword(a, filters.q),
-      ),
-    [assets, filters.tag, filters.untagged, filters.archived, filters.q],
+          matchesKeyword(a, filters.q)
+        );
+      }),
+    [assets, filters.tag, filters.untagged, filters.archived, filters.q, selecting],
   );
 
   // 每组一个标签：项目按用途分组，其余按类型
-  const sections = useMemo<Section[]>(
-    () => [
-      ...groupProjects(matched.filter((a) => a.kind === 'project')).map((g) => ({
+  const sections = useMemo<Section[]>(() => {
+    const main = filters.archived === '1' ? matched : matched.filter((a) => assetStatus(a) === 'active');
+    const inactive = filters.archived === '1' ? [] : INACTIVE_SECTIONS;
+    return [
+      ...groupProjects(main.filter((a) => a.kind === 'project')).map((g) => ({
         id: `group/${g.key}`,
         label: groupLabel(g.key),
         icon: groupIcon(g.key),
@@ -166,20 +186,28 @@ export function AssetsPage({ meta, onMetaRefresh }: AssetsPageProps) {
           id: `kind/${k}`,
           label: KIND_LABELS[k],
           icon: KIND_ICONS[k],
-          items: matched.filter((a) => a.kind === k),
+          items: main.filter((a) => a.kind === k),
           filter: { group: '', kind: k as string },
         }))
         .filter((s) => s.items.length > 0),
-    ],
-    [matched],
-  );
+      ...inactive
+        .map((s) => ({
+          id: `group/${s.key}`,
+          label: s.label,
+          icon: s.icon,
+          items: matched.filter((a) => assetStatus(a) === s.status),
+          filter: { group: s.key, kind: '' },
+        }))
+        .filter((s) => s.items.length > 0),
+    ];
+  }, [matched, filters.archived]);
 
   const activeId = filters.group ? `group/${filters.group}` : filters.kind ? `kind/${filters.kind}` : '';
   const showAll = activeId === '';
   const visible = useMemo(
     () =>
       sections.filter(
-        (s) => showAll || s.id === activeId || (activeId === 'kind/project' && s.id.startsWith('group/')),
+        (s) => showAll || s.id === activeId || (activeId === 'kind/project' && s.id.startsWith('group/') && !s.id.startsWith('group/_')),
       ),
     [sections, showAll, activeId],
   );
@@ -378,7 +406,7 @@ export function AssetsPage({ meta, onMetaRefresh }: AssetsPageProps) {
         <div className="action-row">
           <TextInput
             aria-label="搜索资产"
-            placeholder="搜索，按回车"
+            placeholder="搜索名称、标识或标签，按回车"
             leftSection={<Search size={15} />}
             value={keywordDraft}
             onChange={(e) => setKeywordDraft(e.currentTarget.value)}
@@ -764,6 +792,7 @@ function AssetTile({
       <AssetAvatar kind={asset.kind} slug={asset.slug} title={asset.title} />
       <span className="tile-main">
         <span className="tile-name">{asset.title}</span>
+        <span className="tile-slug mono">{asset.slug}</span>
         {asset.hosts && <HostDots hosts={asset.hosts} />}
       </span>
       {asset.tags.includes('sensitive') && (
@@ -798,7 +827,7 @@ function AssetTile({
       state={switching ? location.state : { drawer: true }}
       className={active ? 'tile active' : 'tile'}
       aria-current={active || undefined}
-      title={asset.summary || undefined}
+      title={[asset.slug, asset.summary].filter(Boolean).join('\n')}
     >
       {body}
     </Link>

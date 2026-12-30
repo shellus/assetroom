@@ -38,7 +38,14 @@ export function groupProjects(projects: AssetSummary[]): ProjectGroup[] {
   );
 }
 
+export type AssetStatus = 'active' | 'archived' | 'deleted';
+
+export function assetStatus(a: Pick<AssetSummary, 'deleted_at' | 'archived_at'>): AssetStatus {
+  if (a.deleted_at) return 'deleted';
+  return a.archived_at ? 'archived' : 'active';
+}
+
 export function matchesKeyword(a: AssetSummary, keyword: string): boolean {
   const kw = keyword.trim().toLowerCase();
-  return !kw || [a.slug, a.title, a.summary, ...a.tags].some((v) => v.toLowerCase().includes(kw));
+  return !kw || [`${a.kind}/${a.slug}`, a.title, a.summary, ...a.tags].some((v) => v.toLowerCase().includes(kw));
 }

@@ -357,6 +357,26 @@ func (s *Server) handleAdminUploadArchive(w http.ResponseWriter, r *http.Request
 	writeJSON(w, status, asset)
 }
 
+func (s *Server) handleAdminUndeleteAsset(w http.ResponseWriter, r *http.Request, _, ip string) {
+	var req struct {
+		BaseRevision int64 `json:"base_revision"`
+	}
+	if err := decodeJSONBody(r, &req); err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	asset, err := s.store.AdminUndeleteAsset(r.Context(), r.PathValue("kind"), r.PathValue("slug"), req.BaseRevision)
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	s.store.RecordAudit(r.Context(), store.AuditEntry{
+		ActorType: "admin", Action: "admin_undelete_asset", AssetKind: asset.Kind, AssetSlug: asset.Slug,
+		Revision: asset.Revision, Status: http.StatusOK, RemoteIP: ip,
+	})
+	writeJSON(w, http.StatusOK, asset)
+}
+
 func (s *Server) handleAdminRollbackAsset(w http.ResponseWriter, r *http.Request, _, ip string) {
 	var req struct {
 		TargetRevision int64  `json:"target_revision"`

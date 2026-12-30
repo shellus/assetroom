@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActionIcon, Button, FileInput, Modal, TagsInput, Textarea, TextInput } from '@mantine/core';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Archive, ArchiveRestore, ArrowLeft, Download, FileText, Lock, Pencil, RotateCcw, Save, Trash2, Upload } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, Download, FileText, Lock, Pencil, RotateCcw, Save, Trash2, Undo2, Upload } from 'lucide-react';
 import { adminApi, buildTarGzFromBrowserFiles } from '../api/client';
 import type { AdminMeta, Asset, AssetKind, AssetRevision } from '../api/types';
 import { Disclosure } from './Disclosure';
@@ -176,16 +176,34 @@ export function AssetDetail({ kind, slug, meta, onChanged, embedded = false, lin
     }
   };
 
+  const [undeleting, setUndeleting] = useState(false);
+
   const handleRollback = async (targetRev: number) => {
-    if (!window.confirm(`要恢复到第 ${targetRev} 版的内容吗？现在的内容会保留在历史记录里。`)) return;
+    if (!window.confirm(`要退回第 ${targetRev} 版的内容吗？现在的内容会保留在历史记录里。`)) return;
     setMsg(null);
     try {
       await adminApi.rollbackAsset(kind, slug, targetRev);
       await loadDetail();
       onChanged();
-      setMsg({ type: 'ok', text: `已恢复到第 ${targetRev} 版的内容` });
+      setMsg({ type: 'ok', text: `已退回第 ${targetRev} 版的内容` });
     } catch (err) {
-      setMsg({ type: 'error', text: friendlyError(err, '恢复失败') });
+      setMsg({ type: 'error', text: friendlyError(err, '退回失败') });
+    }
+  };
+
+  const handleUndelete = async () => {
+    if (!asset) return;
+    setMsg(null);
+    setUndeleting(true);
+    try {
+      await adminApi.undeleteAsset(kind, slug, asset.revision);
+      await loadDetail();
+      onChanged();
+      setMsg({ type: 'ok', text: '已撤销删除，内容与删除前一致' });
+    } catch (err) {
+      setMsg({ type: 'error', text: friendlyError(err, '撤销删除失败') });
+    } finally {
+      setUndeleting(false);
     }
   };
 
@@ -292,6 +310,11 @@ export function AssetDetail({ kind, slug, meta, onChanged, embedded = false, lin
         </div>
 
         <div className="action-row">
+          {asset.deleted_at && (
+            <Button leftSection={<Undo2 size={15} />} loading={undeleting} onClick={() => void handleUndelete()}>
+              撤销删除
+            </Button>
+          )}
           {!asset.deleted_at && !editing && (
             <Button
               leftSection={<Pencil size={15} />}
@@ -465,14 +488,14 @@ export function AssetDetail({ kind, slug, meta, onChanged, embedded = false, lin
                   <Button size="xs" variant="subtle" onClick={() => setInspectRev(r)}>
                     查看
                   </Button>
-                  {!r.deleted && r.revision !== asset.revision && (
+                  {!asset.deleted_at && !r.deleted && r.revision !== asset.revision && (
                     <Button
                       size="xs"
                       variant="default"
                       leftSection={<RotateCcw size={13} />}
                       onClick={() => handleRollback(r.revision)}
                     >
-                      恢复
+                      退回这一版
                     </Button>
                   )}
                 </div>

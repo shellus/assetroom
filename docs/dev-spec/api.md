@@ -220,6 +220,7 @@
 | `POST /api/v1/admin/assets/batch-tags` | 批量为多条资产添加或移除标签（便于百余个项目快速归类） |
 | `PUT /api/v1/admin/assets/{kind}/{slug}` | 管理员创建或编辑任意资产（含 `sensitive` 标签与未打标签资产） |
 | `POST /api/v1/admin/assets/{kind}/{slug}/archive.tar.gz` | 管理员上传或更新文件/目录归档 |
+| `POST /api/v1/admin/assets/{kind}/{slug}/undelete` | 撤销删除：按删除时的内容原样还原并生成新版本，须带当前 `base_revision`；资产未删除时返回 `400 bad_request` |
 | `POST /api/v1/admin/assets/{kind}/{slug}/rollback` | 将资产回滚到指定历史 `target_revision`（生成新版本 `current_revision + 1`） |
 | `GET /api/v1/admin/templates` | 列出全部授权模板 |
 | `POST /api/v1/admin/templates` / `PUT /api/v1/admin/templates/{id}` / `DELETE /api/v1/admin/templates/{id}` | 新建、修改、删除授权模板（正被环境引用的模板禁止删除，返回 `409`） |

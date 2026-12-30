@@ -135,6 +135,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/admin/assets/{kind}/{slug}/raw/{filepath...}", s.withAdminAuth(s.handleAdminGetRawFile))
 	s.mux.HandleFunc("GET /api/v1/admin/assets/{kind}/{slug}/archive.tar.gz", s.withAdminAuth(s.handleAdminDownloadArchive))
 	s.mux.HandleFunc("POST /api/v1/admin/assets/{kind}/{slug}/archive.tar.gz", s.withAdminAuth(s.handleAdminUploadArchive))
+	s.mux.HandleFunc("POST /api/v1/admin/assets/{kind}/{slug}/undelete", s.withAdminAuth(s.handleAdminUndeleteAsset))
 	s.mux.HandleFunc("POST /api/v1/admin/assets/{kind}/{slug}/rollback", s.withAdminAuth(s.handleAdminRollbackAsset))
 
 	s.mux.HandleFunc("GET /api/v1/admin/templates", s.withAdminAuth(s.handleAdminListTemplates))

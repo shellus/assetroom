@@ -229,6 +229,12 @@ export const adminApi = {
       `/api/v1/admin/assets/${encodeURIComponent(kind)}/${encodeURIComponent(slug)}/revisions`,
     ),
 
+  undeleteAsset: (kind: string, slug: string, baseRevision: number) =>
+    request<Asset>(`/api/v1/admin/assets/${encodeURIComponent(kind)}/${encodeURIComponent(slug)}/undelete`, {
+      method: 'POST',
+      body: JSON.stringify({ base_revision: baseRevision }),
+    }),
+
   rollbackAsset: (kind: string, slug: string, targetRevision: number, note = '') =>
     request<Asset>(`/api/v1/admin/assets/${encodeURIComponent(kind)}/${encodeURIComponent(slug)}/rollback`, {
       method: 'POST',

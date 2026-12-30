@@ -1474,6 +1474,38 @@ func (s *Store) deleteAssetInternal(ctx context.Context, auth *EnvAuthContext, a
 	return nextRev, nil
 }
 
+// AdminUndeleteAsset 撤销删除：按删除时留存的内容原样还原，不涉及历史版本选择。
+func (s *Store) AdminUndeleteAsset(ctx context.Context, kind, slug string, baseRevision int64) (Asset, error) {
+	existing, err := s.AdminGetAsset(ctx, kind, slug)
+	if err != nil {
+		return Asset{}, err
+	}
+	if existing.DeletedAt == nil {
+		return Asset{}, WrapBadRequest("资产没有被删除，无需撤销")
+	}
+	if baseRevision != existing.Revision {
+		return Asset{}, &RevisionConflictError{BaseRevision: baseRevision, CurrentRevision: existing.Revision}
+	}
+	// 删除记录保存了删除时的完整内容，包括已从索引移除的标签
+	snap, err := s.GetAssetRevision(ctx, nil, kind, slug, existing.Revision)
+	if err != nil {
+		return Asset{}, err
+	}
+	asset, _, err := s.AdminPutAsset(ctx, PutAssetInput{
+		Kind:         existing.Kind,
+		Slug:         existing.Slug,
+		BaseRevision: existing.Revision,
+		Title:        snap.Title,
+		Summary:      &snap.Summary,
+		Tags:         snap.Tags,
+		Spec:         snap.Spec,
+		Files:        snap.Files,
+		ReplaceFiles: true,
+		ChangeNote:   "撤销删除",
+	})
+	return asset, err
+}
+
 // AdminRollbackAsset 将资产恢复到指定历史版本（生成 current_revision + 1 的新版本记录）。
 func (s *Store) AdminRollbackAsset(ctx context.Context, kind, slug string, targetRev int64, note string) (Asset, error) {
 	existing, err := s.AdminGetAsset(ctx, kind, slug)

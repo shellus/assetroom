@@ -1,10 +1,11 @@
-import { Archive, Boxes, Globe, Layers, Users, type LucideIcon } from 'lucide-react';
+import { Archive, Boxes, Globe, Layers, Network, Users, type LucideIcon } from 'lucide-react';
 import { OTHER_GROUP } from '../utils/group';
 
 const ICONS: Record<string, LucideIcon> = {
   backup: Archive,
   'public-ingress': Globe,
-  'account-supply': Users,
+  'account-management': Users,
+  proxy: Network,
   [OTHER_GROUP]: Boxes,
 };
 

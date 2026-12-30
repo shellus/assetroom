@@ -7,7 +7,8 @@ export const OTHER_GROUP = 'other';
 const SYSTEM_LABELS: Record<string, string> = {
   backup: '备份',
   'public-ingress': '公网入口',
-  'account-supply': '账号供应',
+  'account-management': '账号管理',
+  proxy: '代理网络',
 };
 
 export function groupLabel(key: string): string {

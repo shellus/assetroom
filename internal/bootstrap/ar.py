@@ -1654,6 +1654,8 @@ def cmd_workon(args: argparse.Namespace) -> int:
             print(f"- `host/{h['slug']}` **{h.get('title')}** (IP: `{ip_val}`, 平台: `{hs.get('platform', '-')}`)")
             if hs.get("description"):
                 print(f"  {hs['description']}")
+            if hs.get("runbook_md"):
+                print(f"  维护说明: `python3 ar.py get host/{h['slug']}`")
         print("")
 
     print("## 关联凭据就绪状态")

@@ -25,6 +25,7 @@ export const SPEC_FIELDS: Record<AssetKind, SpecField[]> = {
     { key: 'description', label: '这台主机用来做什么', multiline: true },
     { key: 'platform', label: '系统', placeholder: '例如 linux' },
     { key: 'hardware', label: '配置', placeholder: '例如 4 核 4 GB' },
+    { key: 'runbook_md', label: '维护说明', placeholder: '端口、服务和配置细节（支持 Markdown）', multiline: true },
   ],
   credential: [
     { key: 'token', label: '令牌', secret: true, onlyIfPresent: true },

@@ -50,7 +50,7 @@ Go 单程序提供以下子命令：
 | `kind` | `spec_json` 结构 | `files` 文件清单 |
 | --- | --- | --- |
 | `profile` | `{ "namespace": "...", "email": "...", "conventions_md": "...", "conventions_extra": { "agy": "..." } }` | 空 |
-| `host` | 兼容 `hosts.yaml` 条目字段：`name`、`description`、`kind`、`role`、`status`、`platform`、`hardware`、`traffic`、`price`、`ip`、`access_url`、`firewall_profile` 及可选 `credential_refs` | 空 |
+| `host` | 兼容 `hosts.yaml` 条目字段：`name`、`description`、`kind`、`role`、`status`、`platform`、`hardware`、`traffic`、`price`、`ip`、`access_url`、`firewall_profile`，外加 `runbook_md`（Markdown 维护说明）及可选 `credential_refs` | 空 |
 | `project` | 兼容 `projects.yaml` 条目字段：`name`、`level`、`description`、`repository`、`upstream`、`code_path`、`runtime`、`deploy`、`access_url`、`host`、`portable`、`system`、`relations`，外加 `runbook_md`（开工说明：依赖、构建测试与部署步骤）、`deploy_ref`、`credential_refs`；部署在多台主机的项目只登记一条，用 `instances: [{host, runtime, deploy, deploy_ref, code_path, access_url, note}]` 逐台列出，此时顶层不再填写 `host`、`deploy`、`deploy_ref`；一组只需登记地址的源码仓库用 `repositories: [{name, repository, code_path, description}]` 合并为一条。个人与公司归属不同的实例必须分开登记，避免共用标签导致越权可见 | 空 |
 | `credential` | `{ "credential_type": "env" \| "token" \| "ssh" \| "files", "env": {"KEY": "VAL"}, "token": "...", "ssh_host": "...", "ssh_user": "...", "ssh_port": 22, "usage_md": "..." }` | `ssh` 或 `files` 类型可附带私钥/证书文件（如 `id_ed25519`，记录权限位 `0600`） |
 | `deploy` | `{ "project_slug": "...", "target_host": "...", "deploy_path": "...", "notes_md": "..." }` | 多文件树（相对路径、`sha256`、`size`、`mode`），拒绝包含 `.git/` 或 `source/` 目录以防误传源码库 |
@@ -135,7 +135,7 @@ SQLite 启用 `WAL` 日志模式、`busy_timeout = 5000`、`foreign_keys = ON`�
 核心子命令：
 
 - `overview [--full] [--json]`：展示当前环境名称、读写权限及全部可见资产目录；默认将每条资产摘要单行精简至约 60 字以控制大授权环境下的上下文体积，加 `--full` 展开完整长摘要。
-- `workon <project-slug> [--json]`：聚焦单个目标项目（自动关联双向 `deploys` 条目），一步聚合展示项目详情、关联宿主机、外层部署包文件清单、外部备份指针、所需凭据的就绪/未放行状态以及完整 `runbook_md`，引导 Agent 按需最小装配而不拉取无关项目。
+- `workon <project-slug> [--json]`：聚焦单个目标项目（自动关联双向 `deploys` 条目），一步聚合展示项目详情、关联宿主机（主机有 `runbook_md` 时提示查看命令）、外层部署包文件清单、外部备份指针、所需凭据的就绪/未放行状态以及完整 `runbook_md`，引导 Agent 按需最小装配而不拉取无关项目。
 - `list [--kind KIND] [--tag TAG] [--q KEYWORD] [--json]`：筛选资产列表。
 - `get <kind>/<slug> [--raw | --json]`：读取单个资产的元数据与内容；对 `credential` 直接显示键值或令牌（加 `--env-export` 输出 `export KEY='...'` 片段）。
 - `set <kind>/<slug> [--spec-json JSON | --spec-file <file|->] [--title ...] [--tags a,b] [--base-rev N] [-m NOTE]`：新建或更新结构化资产。

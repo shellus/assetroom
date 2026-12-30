@@ -453,6 +453,22 @@ projects:
 		t.Fatalf("expected overview --full to contain full summary, got: %s", ovFull)
 	}
 
+	// 主机带 runbook_md 时，workon 只提示查看命令，不展开正文
+	homeNAS, err := st.AdminGetAsset(ctx, "host", "home-nas")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = st.AdminPutAsset(ctx, store.PutAssetInput{
+		BaseRevision: homeNAS.Revision,
+		Kind:         "host",
+		Slug:         "home-nas",
+		Title:        homeNAS.Title,
+		Tags:         homeNAS.Tags,
+		Spec:         json.RawMessage(`{"name":"示例主机","description":"示例用途","runbook_md":"host-runbook-body"}`),
+	}); err != nil {
+		t.Fatal(err)
+	}
+
 	workonOut, serr, err := runAr("workon", "demo-service")
 	if err != nil {
 		t.Fatalf("ar.py workon failed: %v err=%s", err, serr)
@@ -460,6 +476,7 @@ projects:
 	for _, mustHave := range []string{
 		"project/demo-service",
 		"host/home-nas",
+		"python3 ar.py get host/home-nas",
 		"[已就绪] `credential/demo-api-key`",
 		"[未放行] `credential/ungranted-prod-secret`",
 		"[可拉取] `deploy/demo-service`",
@@ -468,6 +485,9 @@ projects:
 		if !strings.Contains(workonOut, mustHave) {
 			t.Fatalf("workon output missing %q:\n%s", mustHave, workonOut)
 		}
+	}
+	if strings.Contains(workonOut, "host-runbook-body") {
+		t.Fatalf("workon must not expand host runbook_md:\n%s", workonOut)
 	}
 
 	// 验证 status：刚推送过的 deployDir 应为干净同步，修改文件后应检出本地未推送变更

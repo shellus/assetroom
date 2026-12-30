@@ -88,7 +88,12 @@ func (s *Server) handleEnvOverview(w http.ResponseWriter, r *http.Request, auth 
 	})
 	if strings.EqualFold(r.URL.Query().Get("format"), "md") {
 		full := r.URL.Query().Get("full") == "1" || strings.EqualFold(r.URL.Query().Get("full"), "true")
-		md := store.FormatOverviewMarkdownWithOptions(auth.Env, items, full)
+		archived, err := s.store.EnvListAssets(r.Context(), auth, store.AssetFilter{Archived: store.ArchiveOnly})
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		md := store.FormatOverviewMarkdownWithOptions(auth.Env, items, len(archived), full)
 		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
 		_, _ = io.WriteString(w, md)
@@ -124,12 +129,20 @@ func parseCommaOrMulti(vals []string) []string {
 	return out
 }
 
+func archivedParam(v string) store.ArchiveFilter {
+	if v == "1" || strings.EqualFold(v, "true") {
+		return store.ArchiveOnly
+	}
+	return store.ArchiveExclude
+}
+
 func (s *Server) handleEnvListAssets(w http.ResponseWriter, r *http.Request, auth *store.EnvAuthContext, ip string) {
 	q := r.URL.Query()
 	items, err := s.store.EnvListAssets(r.Context(), auth, store.AssetFilter{
-		Kinds: parseCommaOrMulti(q["kind"]),
-		Tags:  parseCommaOrMulti(q["tag"]),
-		Query: q.Get("q"),
+		Kinds:    parseCommaOrMulti(q["kind"]),
+		Tags:     parseCommaOrMulti(q["tag"]),
+		Query:    q.Get("q"),
+		Archived: archivedParam(q.Get("archived")),
 	})
 	if err != nil {
 		writeStoreError(w, err)

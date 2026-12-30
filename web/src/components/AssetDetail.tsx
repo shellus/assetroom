@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActionIcon, Button, FileInput, Modal, TagsInput, TextInput } from '@mantine/core';
+import { ActionIcon, Button, FileInput, Modal, TagsInput, Textarea, TextInput } from '@mantine/core';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Download, FileText, Lock, Pencil, RotateCcw, Save, Trash2, Upload } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, Download, FileText, Lock, Pencil, RotateCcw, Save, Trash2, Upload } from 'lucide-react';
 import { adminApi, buildTarGzFromBrowserFiles } from '../api/client';
 import type { AdminMeta, Asset, AssetKind, AssetRevision } from '../api/types';
 import { Disclosure } from './Disclosure';
@@ -19,7 +19,7 @@ import {
   tagPillClass,
 } from '../utils/format';
 import { setFlash, takeFlash } from '../utils/flash';
-import { requireSpec, specToText } from '../utils/spec';
+import { type ProjectArchive, readArchive, requireSpec, specToText, withArchive } from '../utils/spec';
 
 interface AssetDetailProps {
   kind: string;
@@ -63,6 +63,11 @@ export function AssetDetail({ kind, slug, meta, onChanged, embedded = false, lin
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
   const [uploadNote, setUploadNote] = useState('');
   const [uploading, setUploading] = useState(false);
+
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archiveForm, setArchiveForm] = useState({ reason: '', location: '', restore: '' });
+  const [archiving, setArchiving] = useState(false);
+  const [archiveErr, setArchiveErr] = useState('');
 
   const [inspectRev, setInspectRev] = useState<AssetRevision | null>(null);
 
@@ -184,6 +189,34 @@ export function AssetDetail({ kind, slug, meta, onChanged, embedded = false, lin
     }
   };
 
+  const saveArchive = async (archive: ProjectArchive | null) => {
+    if (!asset) return;
+    setArchiving(true);
+    setArchiveErr('');
+    setMsg(null);
+    try {
+      await adminApi.putAsset(kind, slug, {
+        base_revision: asset.revision,
+        title: asset.title,
+        summary: asset.summary,
+        tags: asset.tags,
+        spec: withArchive(asset.spec, archive),
+        change_note: archive ? `归档：${archive.reason.trim()}` : '恢复为在用',
+      });
+      setArchiveOpen(false);
+      setEditing(false);
+      await loadDetail();
+      onChanged();
+      setMsg({ type: 'ok', text: archive ? '已归档' : '已恢复为在用' });
+    } catch (err) {
+      const text = friendlyError(err, archive ? '归档失败' : '恢复失败');
+      if (archive) setArchiveErr(text);
+      else setMsg({ type: 'error', text });
+    } finally {
+      setArchiving(false);
+    }
+  };
+
   const handleDelete = async () => {
     if (!asset) return;
     if (!window.confirm(`要删除“${asset.title}”吗？删除后，所有环境都不能再读取它。`)) return;
@@ -220,6 +253,8 @@ export function AssetDetail({ kind, slug, meta, onChanged, embedded = false, lin
     );
   }
 
+  const archive = asset.kind === 'project' ? readArchive(asset.spec) : null;
+
   return (
     <div className="page-stack">
       <div className="page-header">
@@ -238,6 +273,11 @@ export function AssetDetail({ kind, slug, meta, onChanged, embedded = false, lin
           <div className="action-row" style={{ marginTop: '8px' }}>
             <span className="text-muted">{KIND_LABELS[asset.kind as AssetKind] ?? asset.kind}</span>
             {asset.deleted_at && <span className="pill danger">已删除</span>}
+            {archive && (
+              <span className="pill" title={formatTime(archive.archived_at)}>
+                已归档
+              </span>
+            )}
             {asset.tags.includes('sensitive') && (
               <span className="pill danger">
                 <Lock size={12} /> 敏感
@@ -265,6 +305,29 @@ export function AssetDetail({ kind, slug, meta, onChanged, embedded = false, lin
               }}
             >
               编辑
+            </Button>
+          )}
+          {!asset.deleted_at && !editing && archive && (
+            <Button
+              variant="default"
+              leftSection={<ArchiveRestore size={15} />}
+              loading={archiving}
+              onClick={() => void saveArchive(null)}
+            >
+              恢复为在用
+            </Button>
+          )}
+          {!asset.deleted_at && editing && asset.kind === 'project' && !archive && (
+            <Button
+              variant="default"
+              leftSection={<Archive size={15} />}
+              onClick={() => {
+                setArchiveForm({ reason: '', location: '', restore: '' });
+                setArchiveErr('');
+                setArchiveOpen(true);
+              }}
+            >
+              归档
             </Button>
           )}
           {!asset.deleted_at && editing && (
@@ -413,6 +476,58 @@ export function AssetDetail({ kind, slug, meta, onChanged, embedded = false, lin
           </ol>
         </Disclosure>
       )}
+
+      <Modal opened={archiveOpen} onClose={() => setArchiveOpen(false)} title={`归档“${asset.title}”`}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void saveArchive({ archived_at: Date.now(), ...archiveForm });
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+        >
+          {archiveErr && <div className="notice-bar error">{archiveErr}</div>}
+          <div className="text-secondary">
+            归档后资料保留，但不再出现在资产库和各环境的默认清单里。没有保存的修改不会一起提交。
+          </div>
+          <TextInput
+            label="为什么停用"
+            required
+            value={archiveForm.reason}
+            onChange={(e) => {
+              const reason = e.currentTarget.value;
+              setArchiveForm((f) => ({ ...f, reason }));
+            }}
+          />
+          <Textarea
+            label="源码和数据放在哪里"
+            autosize
+            minRows={2}
+            value={archiveForm.location}
+            onChange={(e) => {
+              const location = e.currentTarget.value;
+              setArchiveForm((f) => ({ ...f, location }));
+            }}
+          />
+          <Textarea
+            label="以后怎么恢复"
+            autosize
+            minRows={2}
+            value={archiveForm.restore}
+            onChange={(e) => {
+              const restore = e.currentTarget.value;
+              setArchiveForm((f) => ({ ...f, restore }));
+            }}
+          />
+          <div className="action-row" style={{ justifyContent: 'flex-end' }}>
+            <Button variant="default" onClick={() => setArchiveOpen(false)}>
+              取消
+            </Button>
+            <Button type="submit" loading={archiving} disabled={!archiveForm.reason.trim()}>
+              归档
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       <Modal
         opened={inspectRev !== null}

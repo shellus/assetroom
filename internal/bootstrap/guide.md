@@ -47,6 +47,11 @@ python3 ar.py get credential/demo-api-key
 # 8) 更新结构化资产（如补充项目 runbook_md 或登记外部备份指针）
 python3 ar.py set project/demo-service --spec-file ./project-spec.json -m "补充构建与测试步骤"
 
+# 项目停用后归档：保留资料，默认清单与同步不再包含它
+python3 ar.py archive demo-service --reason "已由新服务取代" --location "源码与数据位置" --restore "恢复要点"
+python3 ar.py list --archived
+python3 ar.py unarchive demo-service
+
 # 9) 长期使用的环境：同步全部可见资产到离线缓存（含凭据明文），并安装全局 Skill 与指令；断网时读取命令自动改用缓存
 python3 ar.py sync
 python3 ar.py sync --if-stale 1h   # 会话启动时调用，未过期立即返回

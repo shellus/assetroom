@@ -79,6 +79,7 @@ python3 ar.py pull deploy/demo-service -o ./deploy-demo
 python3 ar.py diff ./deploy-demo
 python3 ar.py push deploy/demo-service ./deploy-demo -m "更新容器健康检查间隔"
 python3 ar.py exec --cred search-api -- python3 search.py "query"  # 使用凭据但不显示明文
+python3 ar.py archive demo-service --reason "已停用"    # 归档停用的项目，保留资料但不再出现在清单里
 python3 ar.py status                                  # 检查尚未写回的本地修改
 ```
 

@@ -13,7 +13,7 @@ import {
 import { Link, useLocation } from 'react-router-dom';
 import type { Asset, AssetKind } from '../api/types';
 import { formatRelative, formatTime, tagLabel, tagPillClass } from '../utils/format';
-import { editableFields, readEnvMap, readRecords } from '../utils/spec';
+import { editableFields, readArchive, readEnvMap, readRecords } from '../utils/spec';
 import { Disclosure } from './Disclosure';
 
 const FIELD_ICONS: Record<string, LucideIcon> = {
@@ -53,10 +53,23 @@ export function SpecView({ asset, linkTo }: SpecViewProps) {
   ];
   const instances = asset.kind === 'project' ? readRecords(asset.spec, 'instances') : [];
   const repositories = asset.kind === 'project' ? readRecords(asset.spec, 'repositories') : [];
+  const archive = asset.kind === 'project' ? readArchive(asset.spec) : null;
   const introText = (intro && String(asset.spec[intro.key])) || asset.summary;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      {archive && (
+        <div className="notice-bar warn">
+          <div>
+            <div>
+              {formatTime(archive.archived_at)} 归档：{archive.reason}
+            </div>
+            {archive.location && <div>存放位置：{archive.location}</div>}
+            {archive.restore && <div>恢复要点：{archive.restore}</div>}
+          </div>
+        </div>
+      )}
+
       {introText && <p className="lead">{introText}</p>}
 
       {(facts.length > 0 || secretNames.length > 0) && (

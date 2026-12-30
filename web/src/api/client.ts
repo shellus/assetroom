@@ -154,6 +154,8 @@ export const adminApi = {
     tag?: string;
     untagged?: boolean;
     include_deleted?: boolean;
+    /** 只返回已归档项目；默认不含归档项目 */
+    archived?: boolean;
     q?: string;
     limit?: number;
     offset?: number;
@@ -163,6 +165,7 @@ export const adminApi = {
     if (params.tag) sp.set('tag', params.tag);
     if (params.untagged) sp.set('untagged', '1');
     if (params.include_deleted) sp.set('include_deleted', '1');
+    if (params.archived) sp.set('archived', '1');
     if (params.q) sp.set('q', params.q);
     if (params.limit) sp.set('limit', String(params.limit));
     if (params.offset) sp.set('offset', String(params.offset));

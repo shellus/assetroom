@@ -54,6 +54,33 @@ export function readRecords(spec: Record<string, unknown>, key: string): Record<
   return v.filter((x): x is Record<string, unknown> => x !== null && typeof x === 'object' && !Array.isArray(x));
 }
 
+export interface ProjectArchive {
+  archived_at: number;
+  reason: string;
+  location?: string;
+  restore?: string;
+}
+
+export function readArchive(spec: Record<string, unknown>): ProjectArchive | null {
+  const v = spec.archive;
+  return v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as ProjectArchive) : null;
+}
+
+/** 写入归档信息（空的可选项不保存），传 null 则恢复为在用 */
+export function withArchive(spec: Record<string, unknown>, archive: ProjectArchive | null): Record<string, unknown> {
+  const next = { ...spec };
+  delete next.archive;
+  if (!archive) return next;
+  const { archived_at, reason, location, restore } = archive;
+  next.archive = {
+    archived_at,
+    reason: reason.trim(),
+    ...(location?.trim() ? { location: location.trim() } : {}),
+    ...(restore?.trim() ? { restore: restore.trim() } : {}),
+  };
+  return next;
+}
+
 /** 新建时只写入结构必需的字段，不带示例值，避免示例内容被误存 */
 export function initialSpec(kind: AssetKind): Record<string, unknown> {
   if (kind === 'credential') return { credential_type: 'env', env: {} };

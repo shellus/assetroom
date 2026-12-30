@@ -239,6 +239,7 @@ type AssetSummary struct {
 	TotalBytes     int64    `json:"total_bytes"`
 	Revision       int64    `json:"revision"`
 	DeletedAt      *int64   `json:"deleted_at,omitempty"`
+	ArchivedAt     *int64   `json:"archived_at,omitempty"` // 仅已归档项目返回
 	UpdatedAt      int64    `json:"updated_at"`
 	UpdatedByActor string   `json:"updated_by_actor,omitempty"`
 }

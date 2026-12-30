@@ -1,11 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { editableFields, hiddenKeys, initialSpec, parseSpec, readEnvMap, requireSpec, setSpecField } from './spec';
+import {
+  editableFields,
+  hiddenKeys,
+  initialSpec,
+  parseSpec,
+  readArchive,
+  readEnvMap,
+  requireSpec,
+  setSpecField,
+  withArchive,
+} from './spec';
 
 describe('spec 表单转换', () => {
   it('修改一个字段时保留表单未覆盖的内容', () => {
     const spec = { description: '旧', level: 60, relations: [{ target: 'demo' }] };
     expect(setSpecField(spec, 'description', '新')).toEqual({ ...spec, description: '新' });
     expect(hiddenKeys('project', spec)).toEqual(['level', 'relations']);
+  });
+
+  it('归档只增减 archive 字段，空的可选项不保存', () => {
+    const spec = { description: '示例', relations: [{ to: 'demo' }] };
+    const archived = withArchive(spec, { archived_at: 1, reason: ' 停用 ', location: '', restore: '重新部署' });
+    expect(archived).toEqual({ ...spec, archive: { archived_at: 1, reason: '停用', restore: '重新部署' } });
+    expect(readArchive(archived)?.reason).toBe('停用');
+    expect(withArchive(archived, null)).toEqual(spec);
+    expect(readArchive(spec)).toBeNull();
   });
 
   it('清空字段时移除该键', () => {

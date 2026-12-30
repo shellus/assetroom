@@ -70,12 +70,14 @@ export function AssetsPage({ meta, onMetaRefresh }: AssetsPageProps) {
       kind: '',
       tag: '',
       untagged: '',
+      archived: '',
       q: '',
       group: '',
     },
     validate: {
       kind: (v) => (ALL_KINDS.includes(v as AssetKind) ? v : null),
       untagged: (v) => (v === '1' ? '1' : null),
+      archived: (v) => (v === '1' ? '1' : null),
       group: (v) => (/^[a-z0-9._-]+$/.test(v) ? v : null),
     },
   });
@@ -91,7 +93,7 @@ export function AssetsPage({ meta, onMetaRefresh }: AssetsPageProps) {
   const listRef = useRef<HTMLDivElement>(null);
 
   const [showFilters, setShowFilters] = useState(false);
-  const filtersOpen = showFilters || filters.tag !== '' || filters.untagged === '1';
+  const filtersOpen = showFilters || filters.tag !== '' || filters.untagged === '1' || filters.archived === '1';
 
   // 批量选择与批量打标签
   const [selecting, setSelecting] = useState(false);
@@ -116,7 +118,8 @@ export function AssetsPage({ meta, onMetaRefresh }: AssetsPageProps) {
     setLoading(true);
     setError('');
     try {
-      setAssets(await loadAllAssets());
+      const [active, archived] = await Promise.all([loadAllAssets(), loadAllAssets(true)]);
+      setAssets([...active, ...archived]);
     } catch (err) {
       setError(friendlyError(err, '资产列表加载失败'));
     } finally {
@@ -140,11 +143,12 @@ export function AssetsPage({ meta, onMetaRefresh }: AssetsPageProps) {
     () =>
       assets.filter(
         (a) =>
+          Boolean(a.archived_at) === (filters.archived === '1') &&
           (!filters.tag || a.tags.includes(filters.tag)) &&
           (filters.untagged !== '1' || a.tags.length === 0) &&
           matchesKeyword(a, filters.q),
       ),
-    [assets, filters.tag, filters.untagged, filters.q],
+    [assets, filters.tag, filters.untagged, filters.archived, filters.q],
   );
 
   // 每组一个标签：项目按用途分组，其余按类型
@@ -390,8 +394,8 @@ export function AssetsPage({ meta, onMetaRefresh }: AssetsPageProps) {
           <ActionIcon
             variant={filtersOpen ? 'light' : 'default'}
             size={34}
-            aria-label="按标签筛选"
-            title="按标签筛选"
+            aria-label="筛选"
+            title="筛选"
             aria-expanded={filtersOpen}
             onClick={() => setShowFilters(!filtersOpen)}
           >
@@ -423,6 +427,14 @@ export function AssetsPage({ meta, onMetaRefresh }: AssetsPageProps) {
               label="只看没有标签的"
               checked={filters.untagged === '1'}
               onChange={(e) => setFilters({ untagged: e.currentTarget.checked ? '1' : '' })}
+            />
+            <Switch
+              label="只看已归档的项目"
+              checked={filters.archived === '1'}
+              onChange={(e) => {
+                stopSelecting();
+                setFilters({ archived: e.currentTarget.checked ? '1' : '', group: '', kind: '' });
+              }}
             />
           </div>
         )}

@@ -96,6 +96,7 @@
 - `kind`：按资产类型过滤（可选，支持逗号分隔多个类型）
 - `tag`：按标签过滤（可选，重复传入表示同时包含）
 - `q`：按 `slug`、`title`、`summary` 关键词不区分大小写匹配（可选）
+- `archived=1`：只返回已归档项目，条目带 `archived_at`；默认不返回归档项目。`overview` 与 `export/*.yaml` 始终不含归档项目，`format=md` 的总览只注明归档数量
 
 #### `GET /api/v1/export/hosts.yaml` 与 `GET /api/v1/export/projects.yaml`
 
@@ -131,6 +132,19 @@
   "files": []
 }
 ```
+
+归档项目仍可按标识直接读取与更新。项目的 `spec.archive` 存在即为已归档，移除该字段即恢复为在用：
+
+```json
+"archive": {
+  "archived_at": 1798249200000,
+  "reason": "已由新服务取代",
+  "location": "git@example.com:owner/demo-service.git",
+  "restore": "重新部署后从备份恢复数据库"
+}
+```
+
+`archived_at`（UTC 毫秒）与 `reason` 必填，缺失时返回 `400 bad_request`；其他资产类型没有归档状态。
 
 #### `GET /api/v1/assets/{kind}/{slug}/revisions` 与 `GET /api/v1/assets/{kind}/{slug}/revisions/{rev}`
 
@@ -202,7 +216,7 @@
 | `GET /api/v1/admin/session` | 查询当前管理员登录状态 |
 | `DELETE /api/v1/admin/session` | 退出登录并清除会话 |
 | `PUT /api/v1/admin/password` | 提交 `{ "current_password": "...", "new_password": "..." }` 修改管理员密码（bcrypt cost 12 原子写回 `config.yaml` 并吊销其余会话） |
-| `GET /api/v1/admin/assets` | 查询全量资产（支持 `kind`、`tag`、`untagged=true`、`include_deleted=true`、`q`、分页参数） |
+| `GET /api/v1/admin/assets` | 查询全量资产（支持 `kind`、`tag`、`untagged=true`、`include_deleted=true`、`archived=1`（只看归档项目）、`q`、分页参数） |
 | `POST /api/v1/admin/assets/batch-tags` | 批量为多条资产添加或移除标签（便于百余个项目快速归类） |
 | `PUT /api/v1/admin/assets/{kind}/{slug}` | 管理员创建或编辑任意资产（含 `sensitive` 标签与未打标签资产） |
 | `POST /api/v1/admin/assets/{kind}/{slug}/archive.tar.gz` | 管理员上传或更新文件/目录归档 |

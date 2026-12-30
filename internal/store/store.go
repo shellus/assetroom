@@ -758,6 +758,7 @@ func (s *Store) buildEnvContextFromQuerier(ctx context.Context, q sqlQuerier, en
 // ============================================================================
 
 type AssetFilter struct {
+	Archived       ArchiveFilter
 	Kinds          []string
 	Tags           []string
 	UntaggedOnly   bool
@@ -837,6 +838,7 @@ func toSummary(a Asset) AssetSummary {
 		TotalBytes:     total,
 		Revision:       a.Revision,
 		DeletedAt:      a.DeletedAt,
+		ArchivedAt:     a.archivedAt(),
 		UpdatedAt:      a.UpdatedAt,
 		UpdatedByActor: a.UpdatedByActor,
 	}
@@ -904,7 +906,9 @@ func (s *Store) queryAssetsRaw(ctx context.Context, filter AssetFilter) ([]Asset
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, a)
+		if filter.Archived.keeps(a) {
+			out = append(out, a)
+		}
 	}
 	return out, rows.Err()
 }
@@ -1249,6 +1253,9 @@ func (s *Store) putAssetInternal(ctx context.Context, auth *EnvAuthContext, acto
 		specBytes = in.Spec
 	} else if in.KeepSpecIfEmpty && existing != nil {
 		specBytes = existing.Spec
+	}
+	if err := validateArchive(AssetKind(k), specBytes); err != nil {
+		return Asset{}, false, err
 	}
 
 	if txAuth != nil && k == string(KindProject) {
@@ -1634,11 +1641,11 @@ func truncateOverviewSummary(s string, maxRunes int) string {
 
 // FormatOverviewMarkdown 将当前环境与可见资产列表渲染为单行精简的全局 Markdown 目录（完整列出全部可见项，不隐藏条目）。
 func FormatOverviewMarkdown(env Environment, items []AssetSummary) string {
-	return FormatOverviewMarkdownWithOptions(env, items, false)
+	return FormatOverviewMarkdownWithOptions(env, items, 0, false)
 }
 
-// FormatOverviewMarkdownWithOptions 支持默认单行精简摘要（full=false，约 60 字）或展开完整摘要（full=true）。
-func FormatOverviewMarkdownWithOptions(env Environment, items []AssetSummary, full bool) string {
+// FormatOverviewMarkdownWithOptions 支持默认单行精简摘要（full=false，约 60 字）或展开完整摘要（full=true）；archived 为未列出的归档项目数。
+func FormatOverviewMarkdownWithOptions(env Environment, items []AssetSummary, archived int, full bool) string {
 	var sb strings.Builder
 	sb.WriteString("# assetroom 环境资产总览\n\n")
 	sb.WriteString(fmt.Sprintf("- **当前环境**：`%s`（权限：`%s`，模板：`%s`）\n", env.Name, env.Permission, env.TemplateName))
@@ -1646,6 +1653,9 @@ func FormatOverviewMarkdownWithOptions(env Environment, items []AssetSummary, fu
 		sb.WriteString(fmt.Sprintf("- **限定项目**：`%s`\n", strings.Join(env.ScopedProjects, "`, `")))
 	}
 	sb.WriteString(fmt.Sprintf("- **可见资产总数**：%d\n", len(items)))
+	if archived > 0 {
+		sb.WriteString(fmt.Sprintf("- **已归档项目**：%d 个，未列出；用 `python3 ar.py list --archived` 查看\n", archived))
+	}
 	sb.WriteString("- **按需聚焦**：确定目标项目后执行 `python3 ar.py workon <project-slug>` 获取完整开工说明与关联资源，切勿批量拉取无关项目或安装全部 Skill。\n\n")
 
 	maxSummaryRunes := 60

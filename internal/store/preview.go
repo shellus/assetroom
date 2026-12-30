@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -49,7 +50,7 @@ func (s *Store) PreviewEnvironment(ctx context.Context, in EnvironmentInput) (En
 		perm = PermReadWrite
 	}
 
-	allAssets, err := s.queryAssetsRaw(ctx, AssetFilter{})
+	allAssets, err := s.queryAssetsRaw(ctx, AssetFilter{Archived: ArchiveInclude})
 	if err != nil {
 		return EnvironmentPreview{}, err
 	}
@@ -62,6 +63,9 @@ func (s *Store) PreviewEnvironment(ctx context.Context, in EnvironmentInput) (En
 			projSpecs[a.Slug] = a.Spec
 		}
 	}
+
+	// 归档项目仍参与范围求值，但与环境端清单一致，不计入可见资产
+	allAssets = slices.DeleteFunc(allAssets, func(a Asset) bool { return a.archivedAt() != nil })
 
 	virtualEnv := Environment{
 		Name:           strings.TrimSpace(in.Name),

@@ -39,11 +39,13 @@ export interface AssetSummary {
   total_bytes: number;
   revision: number;
   deleted_at?: number;
+  /** 仅已归档项目返回 */
+  archived_at?: number;
   updated_at: number;
   updated_by_actor?: string;
 }
 
-export interface Asset extends Omit<AssetSummary, 'file_count' | 'total_bytes'> {
+export interface Asset extends Omit<AssetSummary, 'file_count' | 'total_bytes' | 'archived_at'> {
   spec: Record<string, unknown>;
   files: FileEntry[];
   created_at: number;

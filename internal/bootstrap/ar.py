@@ -378,6 +378,8 @@ class OfflineCache:
         if path in ("/api/v1/export/hosts.yaml", "/api/v1/export/projects.yaml"):
             return str(self.index["texts"][path.rsplit("/", 1)[1]]).encode("utf-8")
         if path == "/api/v1/assets":
+            if q.get("archived"):
+                raise AssetroomError("离线缓存不含归档项目，请联网后查看", code="offline_read_only")
             kinds = {k.strip().lower() for k in q.get("kind", "").split(",") if k.strip()}
             tags = {t.strip().lower() for t in q.get("tag", "").split(",") if t.strip()}
             word = q.get("q", "").strip().lower()
@@ -466,6 +468,10 @@ def cmd_overview(args: argparse.Namespace) -> int:
     return 0
 
 
+def format_day(ms: Any) -> str:
+    return time.strftime("%Y-%m-%d", time.localtime(int(ms) / 1000))
+
+
 def cmd_list(args: argparse.Namespace) -> int:
     url, token = resolve_credentials(args)
     q: Dict[str, Any] = {}
@@ -475,6 +481,8 @@ def cmd_list(args: argparse.Namespace) -> int:
         q["tag"] = args.tag
     if args.q:
         q["q"] = args.q
+    if args.archived:
+        q["archived"] = "1"
     raw, _ = api_request(url, token, "GET", "/api/v1/assets", query=q)
     if args.json:
         sys.stdout.write(raw.decode("utf-8"))
@@ -488,7 +496,8 @@ def cmd_list(args: argparse.Namespace) -> int:
         tags = ",".join(item.get("tags") or [])
         tag_str = f" [{tags}]" if tags else ""
         summary = f" - {item['summary']}" if item.get("summary") else ""
-        print(f"{item['kind']}/{item['slug']} (rev {item['revision']}) {item['title']}{tag_str}{summary}")
+        archived = f" [归档于 {format_day(item['archived_at'])}]" if item.get("archived_at") else ""
+        print(f"{item['kind']}/{item['slug']} (rev {item['revision']}) {item['title']}{archived}{tag_str}{summary}")
     return 0
 
 
@@ -589,6 +598,61 @@ def cmd_set(args: argparse.Namespace) -> int:
     resp_raw, _ = api_request(url, token, "POST", f"/api/v1/assets/{kind}/{slug}", body=body)
     updated = json.loads(resp_raw.decode("utf-8"))
     print(f"已保存 {kind}/{slug} -> revision {updated.get('revision')}")
+    return 0
+
+
+def put_project_spec(url: str, token: str, asset: Dict[str, Any], spec: Dict[str, Any], note: str) -> int:
+    """只替换项目 spec，标题、摘要与标签保持原样，返回新版本号。"""
+    body = json.dumps({
+        "base_revision": asset["revision"],
+        "title": asset["title"],
+        "summary": asset.get("summary", ""),
+        "tags": asset.get("tags") or [],
+        "spec": spec,
+        "change_note": note,
+    }, ensure_ascii=False).encode("utf-8")
+    raw, _ = api_request(url, token, "POST", f"/api/v1/assets/project/{asset['slug']}", body=body)
+    return int(json.loads(raw.decode("utf-8"))["revision"])
+
+
+def load_project(url: str, token: str, ref: str) -> Dict[str, Any]:
+    kind, slug = parse_asset_ref(ref if "/" in ref else f"project/{ref}")
+    if kind != "project":
+        raise AssetroomError("只有项目可以归档，其他资产不再使用时请删除")
+    raw, _ = api_request(url, token, "GET", f"/api/v1/assets/project/{slug}")
+    return json.loads(raw.decode("utf-8"))
+
+
+def cmd_archive(args: argparse.Namespace) -> int:
+    url, token = resolve_credentials(args)
+    asset = load_project(url, token, args.project)
+    spec = dict(asset.get("spec") or {})
+    old = spec.get("archive") or {}
+    if args.date:
+        try:
+            at = int(time.mktime(time.strptime(args.date, "%Y-%m-%d")) * 1000)
+        except ValueError:
+            raise AssetroomError("--date 格式应为 YYYY-MM-DD") from None
+    else:
+        at = int(old.get("archived_at") or time.time() * 1000)
+    archive = dict(old, archived_at=at, reason=args.reason)
+    for key in ("location", "restore"):
+        if getattr(args, key) is not None:
+            archive[key] = getattr(args, key)
+    spec["archive"] = archive
+    rev = put_project_spec(url, token, asset, spec, args.message or f"归档：{args.reason}")
+    print(f"已归档 project/{asset['slug']} -> revision {rev}；默认清单与同步不再包含它，用 ar.py list --archived 查看")
+    return 0
+
+
+def cmd_unarchive(args: argparse.Namespace) -> int:
+    url, token = resolve_credentials(args)
+    asset = load_project(url, token, args.project)
+    spec = dict(asset.get("spec") or {})
+    if spec.pop("archive", None) is None:
+        raise AssetroomError(f"project/{asset['slug']} 没有归档")
+    rev = put_project_spec(url, token, asset, spec, args.message or "恢复为在用")
+    print(f"已恢复 project/{asset['slug']} -> revision {rev}")
     return 0
 
 
@@ -1614,6 +1678,13 @@ def cmd_workon(args: argparse.Namespace) -> int:
         return 0
 
     print(f"# 项目聚焦简报: {proj.get('title')} (`project/{slug}`, rev {proj.get('revision')})\n")
+    archive = pspec.get("archive")
+    if archive:
+        print(f"> **该项目已于 {format_day(archive['archived_at'])} 归档，不再使用。** 原因：{archive['reason']}")
+        for key, title in (("location", "源码与数据位置"), ("restore", "恢复要点")):
+            if archive.get(key):
+                print(f"> {title}：{archive[key]}")
+        print("")
     for p in all_projs:
         sp = p.get("spec") or {}
         label = "主项目" if p["slug"] == slug else f"关联项目 (`project/{p['slug']}`)"
@@ -1826,6 +1897,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ls.add_argument("--kind", help="按资产类型过滤（支持逗号分隔）")
     p_ls.add_argument("--tag", action="append", help="按标签过滤（可多次指定）")
     p_ls.add_argument("--q", help="关键词搜索")
+    p_ls.add_argument("--archived", action="store_true", help="只列出已归档项目（默认不显示）")
     p_ls.add_argument("--json", action="store_true")
     p_ls.set_defaults(func=cmd_list)
 
@@ -1852,6 +1924,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_set.add_argument("--base-rev", type=int, help="显式指定 base_revision（默认自动查询当前版本）")
     p_set.add_argument("-m", "--message", help="版本变更说明")
     p_set.set_defaults(func=cmd_set)
+
+    p_arc = sub.add_parser("archive", help="归档停用的项目：保留资料，但不再出现在默认清单、导出与同步中")
+    p_arc.add_argument("project", help="项目 slug")
+    p_arc.add_argument("--reason", required=True, help="停用原因")
+    p_arc.add_argument("--location", help="源码与数据存放位置")
+    p_arc.add_argument("--restore", help="恢复要点")
+    p_arc.add_argument("--date", help="归档日期 YYYY-MM-DD（默认今天；再次归档时保留原日期）")
+    p_arc.add_argument("-m", "--message", help="版本变更说明")
+    p_arc.set_defaults(func=cmd_archive)
+
+    p_unarc = sub.add_parser("unarchive", help="把已归档项目恢复为在用")
+    p_unarc.add_argument("project", help="项目 slug")
+    p_unarc.add_argument("-m", "--message", help="版本变更说明")
+    p_unarc.set_defaults(func=cmd_unarchive)
 
     p_del = sub.add_parser("delete", help="软删除资产")
     p_del.add_argument("asset", help="<kind>/<slug>")

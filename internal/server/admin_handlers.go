@@ -233,6 +233,7 @@ func (s *Server) handleAdminListAssets(w http.ResponseWriter, r *http.Request, _
 		UntaggedOnly:   strings.EqualFold(q.Get("untagged"), "true") || q.Get("untagged") == "1",
 		IncludeDeleted: strings.EqualFold(q.Get("include_deleted"), "true") || q.Get("include_deleted") == "1",
 		Query:          q.Get("q"),
+		Archived:       archivedParam(q.Get("archived")),
 		Limit:          limit,
 		Offset:         offset,
 	})

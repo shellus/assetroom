@@ -45,8 +45,8 @@ v1 统一纳管以下 8 类资产：
 | 模板标识 | 名称 | 可见资产范围 | 典型适用环境 |
 | --- | --- | --- | --- |
 | `personal-full` | 个人全量 | 全部资产（含个人、公司、`sensitive` 敏感凭据及未打标签资产） | 本人完全信任的主力工作环境 |
-| `personal-dev` | 个人开发 | 打有 `personal` 或 `common` 标签的资产，排除 `company` 与 `sensitive` | 日常个人项目的云端开发环境 |
-| `company-dev` | 公司开发 | 打有 `company` 或 `common` 标签的资产，排除 `personal` 与 `sensitive` | 公司业务开发与联调环境 |
+| `personal-dev` | 个人开发 | 打有 `personal` 或 `common` 标签的资产（含 `sensitive`），排除 `company` | 自己信任的个人服务器与开发环境 |
+| `company-dev` | 公司开发 | 打有 `company` 或 `common` 标签的资产（含 `sensitive`），排除 `personal` | 自己信任的公司业务开发与联调环境 |
 | `single-project` | 单项目 | 环境所选项目自身的 `project/<slug>`、`deploy/<slug>`、关联 `host`、打有 `project:<slug>` 的资产及 `common` 通用资产，默认排除 `sensitive`（可在环境级单独放行特定凭据） | 临时云端任务、受限沙箱或单项目委派环境 |
 
 ## 云端环境适配约束

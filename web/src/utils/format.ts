@@ -65,7 +65,7 @@ const TAG_LABELS: Record<string, string> = {
   sensitive: '敏感',
 };
 
-export const TAG_INPUT_HINT = '常用：personal 个人、company 公司、common 通用、sensitive 敏感（多数环境默认看不到）';
+export const TAG_INPUT_HINT = '常用：personal 个人、company 公司、common 通用、sensitive 敏感（单项目环境默认看不到）';
 
 export function tagLabel(tag: string): string {
   if (TAG_LABELS[tag]) return TAG_LABELS[tag];

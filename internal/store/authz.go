@@ -319,7 +319,7 @@ func (c *EnvAuthContext) ValidateWrite(kind, slug string, existing *Asset, propo
 	if c.writesShared(kind, slug, existingTags, proposedTags) {
 		return ErrSharedReadOnly
 	}
-	if !c.Template.MatchAll {
+	if c.tmplExcludeTags[TagSensitive] {
 		hadSensitive := existing != nil && hasTag(existing.Tags, TagSensitive)
 		wantsSensitive := hasTag(proposedTags, TagSensitive)
 		if hadSensitive != wantsSensitive {

@@ -301,7 +301,7 @@ func writeStoreError(w http.ResponseWriter, err error) int {
 		writeError(w, http.StatusForbidden, "scope_ref_forbidden", "项目新增的主机、部署包或 deploys 关系引用了当前环境不可见的资产，请由管理员在后台修改")
 		return http.StatusForbidden
 	case errors.Is(err, store.ErrSensitiveTagRestricted):
-		writeError(w, http.StatusForbidden, "sensitive_tag_restricted", "非全量环境禁止新增或移除 sensitive 标签")
+		writeError(w, http.StatusForbidden, "sensitive_tag_restricted", "当前环境的授权模板不含敏感资产，禁止新增或移除 sensitive 标签")
 		return http.StatusForbidden
 	case errors.Is(err, store.ErrForbidden):
 		writeError(w, http.StatusForbidden, "forbidden", "无权访问或修改该资产")

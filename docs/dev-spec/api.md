@@ -32,7 +32,7 @@
 | 403 | `forbidden` | 目标资产不在当前环境可见范围内，或禁止越权覆盖 |
 | 403 | `scope_ref_forbidden` | 非全量环境为项目新增了指向不可见或不存在资产的 `host`、`deploy_ref`、`instances` 或 `deploys` 关系 |
 | 403 | `shared_asset_read_only` | 单项目环境尝试改写技能、全局指令或通用资产，且未经 `include_assets` 放行 |
-| 403 | `sensitive_tag_restricted` | 非全量环境尝试添加或移除 `sensitive` 标签 |
+| 403 | `sensitive_tag_restricted` | 授权模板排除 `sensitive` 的环境尝试添加或移除该标签 |
 | 403 | `invalid_origin` | 管理员 Cookie 写操作缺少 `Origin` 头或 `Origin` 与当前站点不匹配 |
 | 404 | `not_found` | 资产或目标文件不存在（未授权资产在读取接口同样返回 `404` 以防枚举） |
 | 409 | `revision_conflict` | `base_revision` 与服务端当前 `revision` 不一致（响应附 `current_revision`） |

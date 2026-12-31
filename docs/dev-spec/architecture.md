@@ -27,6 +27,8 @@ Go 单程序提供以下子命令：
 | `assetroom env-create --config config.yaml --name <名称> --template <模板> [--read-only] [--projects ...] [--expires-days N]` | 宿主机侧签发环境授权码，标准输出只含授权码 |
 | `assetroom env-rotate --config config.yaml --env <id-or-name>` | 宿主机侧轮换授权码，旧授权码立即失效，标准输出只含新授权码 |
 | `assetroom env-grant --config config.yaml --env <id-or-name> [--add-include ...]` | 宿主机侧增删指定环境的 `include_assets` 显式放行列表 |
+| `assetroom env-revoke --config config.yaml --env <id-or-name>` | 宿主机侧撤销环境授权码，立即失效；环境记录与审计保留 |
+| `assetroom template-update --config config.yaml --template <id-or-slug> [--include-tags a,b] [--exclude-tags a,b] [--description 说明]` | 宿主机侧修改授权模板，未指定的字段保持不变，对使用该模板的全部环境立即生效 |
 | `assetroom version` | 输出二进制编译期注入的 JSON `{ "commit": "...", "built_at": "..." }` |
 
 ## 2. 统一资产与版本模型
@@ -73,7 +75,7 @@ Go 单程序提供以下子命令：
 标签允许自由扩展，系统预置以下核心语义标签：
 
 - 归属范围：`personal`（个人资产）、`company`（公司资产）、`common`（跨环境通用资产，如个人身份习惯与通用 Skill）。
-- 敏感标记：`sensitive`（高风险生产凭据、主备份密码、根密钥等；日常开发模板默认排除）。
+- 敏感标记：`sensitive`（高风险生产凭据、主备份密码、根密钥等；预置模板中只有“单项目”排除）。
 - 项目关联：`project:<slug>`（将该凭据、指针或小文件关联至指定项目，供“单项目”模板自动收敛匹配）。
 
 ### 3.2 可见性求值算法
@@ -100,9 +102,11 @@ Go 单程序提供以下子命令：
 | 模板标识 | `match_all` | `project_scoped` | `include_tags` | `exclude_tags` |
 | --- | --- | --- | --- | --- |
 | `personal-full` | `true` | `false` | `[]` | `[]` |
-| `personal-dev` | `false` | `false` | `["personal", "common"]` | `["company", "sensitive"]` |
-| `company-dev` | `false` | `false` | `["company", "common"]` | `["personal", "sensitive"]` |
+| `personal-dev` | `false` | `false` | `["personal", "common"]` | `["company"]` |
+| `company-dev` | `false` | `false` | `["company", "common"]` | `["personal"]` |
 | `single-project` | `false` | `true` | `["common"]` | `["sensitive"]` |
+
+`personal-dev` 与 `company-dev` 按范围批量授权，用于自己信任的环境，因此包含敏感资产；不完全信任的环境使用 `single-project`，敏感资产逐项放行。预置模板只在首次启动时写入，已有实例升级后保留原规则，需在后台或用 `template-update` 调整。
 
 ### 3.3 读写权限与防越权规则
 
@@ -111,7 +115,7 @@ Go 单程序提供以下子命令：
   - **禁止盲写未授权资产**：更新或删除已存在资产前，先对该资产当前版本执行可见性求值；若当前版本对该环境不可见，返回 `403 forbidden`（不返回当前版本号或内容），防止通过猜测 `slug` 覆盖公司或敏感资产。
   - **禁止借项目引用扩大范围**：非 `match_all` 环境为项目新增 `host`、`deploy_ref`、`instances` 或 `kind: "deploys"` 关系时，目标必须是该环境已可见的资产；单项目环境还会按写入后的关系图复核，防止带入其他项目的既有引用。违反时返回 `403 scope_ref_forbidden`，不区分目标不存在与不可见。
   - **单项目环境不能改写共享资产**：技能与全局指令会被其他环境自动安装，带模板通用标签（默认 `common`）的资产对其他环境同样可见。`project_scoped` 模板的环境对这些资产只读，也不能新建技能、全局指令，或为资产添加通用标签；违反时返回 `403 shared_asset_read_only`。确有需要时由管理员通过 `include_assets` 逐项放行。`个人开发`、`公司开发` 等标签模板不受此限制，应只签发给与技能使用方同等信任的环境，否则改为 `read_only`。
-  - **禁止标签提权/脱管**：非 `match_all` 环境不得为资产新增或移除 `sensitive` 标签（返回 `403 sensitive_tag_restricted`）；写入后的新资产版本若对该环境自身变为不可见（例如漏打范围标签），服务端自动拒绝并返回 `400 visibility_lost`，提示补充匹配当前环境模板的标签。
+  - **禁止标签提权/脱管**：授权模板排除 `sensitive` 的环境不得为资产新增或移除该标签（返回 `403 sensitive_tag_restricted`）；写入后的新资产版本若对该环境自身变为不可见（例如漏打范围标签），服务端自动拒绝并返回 `400 visibility_lost`，提示补充匹配当前环境模板的标签。
   - **乐观锁防并发覆盖**：更新已有资产必须提交 `base_revision`；若 `base_revision != current_revision`，返回 `409 revision_conflict` 及最新 `current_revision`，由环境端拉取合并后重试。
   - **管理面物理隔离**：环境授权码在任何情况下都不能访问 `/api/v1/admin/*`（管理环境、模板、全量资产与审计日志只接受站点管理员会话 Cookie）。
 

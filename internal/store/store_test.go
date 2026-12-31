@@ -173,9 +173,9 @@ func TestTemplatesIsolationAndWriteGuards(t *testing.T) {
 		t.Fatalf("personal-full expected 9 visible assets, got %d", got)
 	}
 
-	// 2. 个人开发：不含 company（company-node、corp-erp）、不含 sensitive（alpha-prod-secret）、不含 untagged-note -> 5 条
+	// 2. 个人开发：含 sensitive（alpha-prod-secret），不含 company（company-node、corp-erp）与 untagged-note -> 6 条
 	pVis := visibleKeys(tokPersonal)
-	if len(pVis) != 5 || pVis["project/corp-erp"] || pVis["credential/alpha-prod-secret"] || pVis["file/untagged-note"] {
+	if len(pVis) != 6 || pVis["project/corp-erp"] || !pVis["credential/alpha-prod-secret"] || pVis["file/untagged-note"] {
 		t.Fatalf("personal-dev visibility unexpected: %+v", pVis)
 	}
 
@@ -668,5 +668,66 @@ func TestSingleProjectEnvCannotWriteSharedAssets(t *testing.T) {
 	}
 	if err := put(login("dev", "personal-dev"), "skill", "shared-skill", 1, "common"); err != nil {
 		t.Errorf("个人开发环境应可写通用技能: %v", err)
+	}
+}
+
+// 开发模板可读写本范围的敏感资产并增删 sensitive 标签，但不得越过个人与公司边界；单项目模板仍隔离敏感资产。
+func TestDevTemplatesManageSensitiveAssetsWithinScope(t *testing.T) {
+	ctx := context.Background()
+	st, err := Open(Options{DataDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	for _, scope := range []string{"personal", "company"} {
+		if _, _, err := st.AdminPutAsset(ctx, PutAssetInput{Kind: "credential", Slug: scope + "-key", Title: "密钥", Tags: []string{scope, "project:app", "sensitive"}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	login := func(template string) *EnvAuthContext {
+		t.Helper()
+		_, token, err := st.CreateEnvironment(ctx, EnvironmentInput{Name: template, TemplateID: template, ScopedProjects: []string{"app"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		auth, err := st.AuthenticateEnvToken(ctx, token)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return auth
+	}
+	put := func(auth *EnvAuthContext, slug string, base int64, tags ...string) error {
+		_, _, err := st.EnvPutAsset(ctx, auth, PutAssetInput{Kind: "credential", Slug: slug, Title: "密钥", BaseRevision: base, Tags: tags})
+		return err
+	}
+
+	single := login("single-project")
+	if _, err := st.EnvGetAsset(ctx, single, "credential", "personal-key"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("单项目环境不得读取敏感资产: %v", err)
+	}
+	if err := put(single, "personal-key", 1, "project:app"); !errors.Is(err, ErrForbidden) {
+		t.Errorf("单项目环境不得盲写敏感资产: %v", err)
+	}
+	if err := put(single, "single-new", 0, "project:app", "sensitive"); !errors.Is(err, ErrSensitiveTagRestricted) {
+		t.Errorf("单项目环境不得新增 sensitive 标签: %v", err)
+	}
+
+	for scope, other := range map[string]string{"personal": "company", "company": "personal"} {
+		auth := login(scope + "-dev")
+		if _, err := st.EnvGetAsset(ctx, auth, "credential", scope+"-key"); err != nil {
+			t.Errorf("%s 应可读本范围敏感资产: %v", scope, err)
+		}
+		if err := put(auth, scope+"-new", 0, scope, "sensitive"); err != nil {
+			t.Errorf("%s 应可新建敏感资产: %v", scope, err)
+		}
+		if err := put(auth, scope+"-new", 1, scope); err != nil {
+			t.Errorf("%s 应可移除 sensitive 标签: %v", scope, err)
+		}
+		if _, err := st.EnvGetAsset(ctx, auth, "credential", other+"-key"); !errors.Is(err, ErrNotFound) {
+			t.Errorf("%s 不得读取 %s 敏感资产: %v", scope, other, err)
+		}
+		if err := put(auth, other+"-key", 1, scope, "sensitive"); !errors.Is(err, ErrForbidden) {
+			t.Errorf("%s 不得覆盖 %s 敏感资产: %v", scope, other, err)
+		}
 	}
 }

@@ -26,7 +26,7 @@ export function envStatusInfo(env: Environment): { key: 'active' | 'revoked' | '
 }
 
 const EMPTY_ACCESS: AccessValue = {
-  templateId: 'personal-dev',
+  templateId: 'single-project',
   permission: 'read_write',
   scopedProjects: [],
   includeRefs: [],
@@ -118,7 +118,7 @@ export function EnvironmentsPage({ meta }: EnvironmentsPageProps) {
     setName('');
     setDesc('');
     setStep(0);
-    setAccess({ ...EMPTY_ACCESS, templateId: templates[1]?.id || EMPTY_ACCESS.templateId });
+    setAccess(EMPTY_ACCESS);
     setTtlHours('168');
     setCreateErr('');
     setCreateOpen(true);

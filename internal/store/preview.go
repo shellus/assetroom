@@ -218,7 +218,7 @@ func (s *Store) PreviewEnvironment(ctx context.Context, in EnvironmentInput) (En
 				}
 			}
 		}
-	} else if !tmpl.MatchAll && !hasVisibleGitOrSSHCred && (needsPersonalInfra || needsCompanyInfra) {
+	} else if authCtx.tmplExcludeTags[TagSensitive] && !tmpl.MatchAll && !hasVisibleGitOrSSHCred && (needsPersonalInfra || needsCompanyInfra) {
 		warnings = append(warnings, "当前环境默认排除了 sensitive 凭据（不含 Git 私有库令牌与服务器 SSH 私钥）；如该环境需要克隆私有仓库或直连主机，可在下方一键单独放行。")
 	}
 

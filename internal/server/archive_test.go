@@ -11,7 +11,7 @@ import (
 
 func TestArchivedProjectHiddenFromDefaultsAndRestorable(t *testing.T) {
 	e := newSyncEnv(t)
-	e.put(store.PutAssetInput{Kind: "project", Slug: "secret-app", Title: "未授权项目", Tags: []string{"personal", "sensitive"},
+	e.put(store.PutAssetInput{Kind: "project", Slug: "secret-app", Title: "未授权项目", Tags: []string{"company", "sensitive"},
 		Spec: json.RawMessage(`{"archive":{"archived_at":1000,"reason":"hidden-reason"}}`)})
 	auth := []string{"--url", e.ts.URL, "--token", e.token}
 	run := func(ok bool, args ...string) string {

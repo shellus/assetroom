@@ -55,7 +55,7 @@ func newSyncEnv(t *testing.T) *syncEnv {
 	e.put(store.PutAssetInput{Kind: "credential", Slug: "api", Title: "密钥", Tags: []string{"personal"},
 		Spec:        json.RawMessage(`{"env":{"SYNTH_KEY":"synthetic-value"}}`),
 		InlineFiles: []store.InlineFile{{Path: "id_demo", Content: "synthetic-key-file\n"}}, ReplaceFiles: true})
-	e.put(store.PutAssetInput{Kind: "credential", Slug: "hidden", Title: "未授权", Tags: []string{"personal", "sensitive"},
+	e.put(store.PutAssetInput{Kind: "credential", Slug: "hidden", Title: "未授权", Tags: []string{"company", "sensitive"},
 		Spec: json.RawMessage(`{"token":"must-not-leak"}`)})
 	env, tok, err := st.CreateEnvironment(context.Background(), store.EnvironmentInput{
 		Name: "sync", TemplateID: "personal-dev", Permission: store.PermReadWrite,

@@ -59,6 +59,10 @@ func main() {
 		err = runEnvRotate(os.Args[2:])
 	case "env-grant":
 		err = runEnvGrant(os.Args[2:])
+	case "env-revoke":
+		err = runEnvRevoke(os.Args[2:])
+	case "template-update":
+		err = runTemplateUpdate(os.Args[2:])
 	case "version", "--version", "-v":
 		out, _ := json.Marshal(map[string]string{
 			"commit":   buildCommit,
@@ -94,6 +98,8 @@ func printUsage() {
   assetroom env-create --config config.yaml --name <名称> --template <模板> [--read-only] [--projects a,b] [--expires-days N] [--description 说明]
   assetroom env-rotate --config config.yaml --env <id-or-name>
   assetroom env-grant --config config.yaml --env <id-or-name> [--add-include kind/slug,...] [--remove-include kind/slug,...]
+  assetroom env-revoke --config config.yaml --env <id-or-name>
+  assetroom template-update --config config.yaml --template <id-or-slug> [--include-tags a,b] [--exclude-tags a,b] [--description 说明]
   assetroom version`)
 }
 
@@ -616,5 +622,81 @@ func runEnvGrant(args []string) error {
 		return err
 	}
 	fmt.Printf("已更新环境 %s (%s) include_assets: %v\n", updated.Name, updated.ID, updated.IncludeAssets)
+	return nil
+}
+
+// runEnvRevoke 撤销环境授权码并立即失效；环境记录与审计日志保留。
+func runEnvRevoke(args []string) error {
+	fs := flag.NewFlagSet("env-revoke", flag.ContinueOnError)
+	cfgPath := fs.String("config", "config.yaml", "配置文件路径")
+	target := fs.String("env", "", "环境 ID 或名称")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if strings.TrimSpace(*target) == "" {
+		return errors.New("必须指定 --env <环境 ID 或名称>")
+	}
+	_, st, err := openConfiguredStore(*cfgPath)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	ctx := context.Background()
+	found, err := findEnvironment(ctx, st, *target)
+	if err != nil {
+		return err
+	}
+	env, err := st.RevokeEnvironment(ctx, found.ID)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("已撤销环境 %s (%s) 的授权码\n", env.Name, env.ID)
+	return nil
+}
+
+// runTemplateUpdate 修改授权模板；只覆盖命令行显式给出的字段，标签传空字符串表示清空。
+func runTemplateUpdate(args []string) error {
+	fs := flag.NewFlagSet("template-update", flag.ContinueOnError)
+	cfgPath := fs.String("config", "config.yaml", "配置文件路径")
+	target := fs.String("template", "", "模板 ID 或标识")
+	include := fs.String("include-tags", "", "包含标签（逗号分隔）")
+	exclude := fs.String("exclude-tags", "", "排除标签（逗号分隔）")
+	desc := fs.String("description", "", "模板说明")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if strings.TrimSpace(*target) == "" {
+		return errors.New("必须指定 --template <模板 ID 或标识>")
+	}
+	_, st, err := openConfiguredStore(*cfgPath)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	ctx := context.Background()
+	cur, err := st.GetTemplateByIDOrSlug(ctx, *target)
+	if err != nil {
+		return err
+	}
+	in := store.TemplateInput{
+		Slug: cur.Slug, Name: cur.Name, Description: cur.Description,
+		MatchAll: cur.MatchAll, ProjectScoped: cur.ProjectScoped,
+		IncludeTags: cur.IncludeTags, ExcludeTags: cur.ExcludeTags,
+	}
+	fs.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "include-tags":
+			in.IncludeTags = splitCSV(*include)
+		case "exclude-tags":
+			in.ExcludeTags = splitCSV(*exclude)
+		case "description":
+			in.Description = *desc
+		}
+	})
+	updated, err := st.UpdateTemplate(ctx, cur.ID, in)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("已更新模板 %s：包含 %v，排除 %v\n", updated.Slug, updated.IncludeTags, updated.ExcludeTags)
 	return nil
 }

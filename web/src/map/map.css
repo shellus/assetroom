@@ -47,6 +47,7 @@
 .map-page .lang-none { --lang: #85898f; }
 .map-page .lang-pointer { --lang: #4f7d9a; }
 .map-page .lang-credential { --lang: #a8842c; }
+.map-page .lang-host { --lang: #2f9a78; }
 .map-page .forge-github { --lang: #4b5563; }
 .map-page .forge-gitlab { --lang: #dd6a2c; }
 .map-page .forge-cnb { --lang: #2f86c9; }

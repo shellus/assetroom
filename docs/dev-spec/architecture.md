@@ -84,6 +84,7 @@ Go 单程序提供以下子命令：
 | 项目大小 | `project.level` | 90 及以上为大，60 以下为小，其余与未填为中 |
 | 虚线与 `</>` 角标 | 实例的 `deploy`、`code_path` | 只有源码为虚线空心，部署并含源码带角标 |
 | 数据指针与凭据 | 两类资产的 `host` 或 `instances` | 各用一种固定外形与颜色，在每个存放位置各画一个 |
+| 主机内的虚拟机 | `host.kind` 为 `vm` 且 `parent_host` 指向实体主机 | 自身没有登记内容时画在宿主机框内；有内容的虚拟机与云主机仍是独立节点 |
 | 关联连线 | `relations`、`credential_refs`、`target_host`、`parent_host` | 选中资产后显示；凭据存放主机到所访问平台的连线常显 |
 | 代码平台 | 仓库地址的域名、`host.code_platform` | 内置识别 GitHub、GitLab 与 CNB 公共站点；自建平台的 `type` 可填 `gitlab`、`gitea`，`domains` 中的多个域名合并为一个节点；未登记的域名直接显示域名 |
 

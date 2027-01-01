@@ -86,8 +86,41 @@ describe('平台、数据与凭据', () => {
       { kind: 'relation', from: 'host/node-a', to: 'host/sheets', count: 1 }, { kind: 'relation', from: 'host/node-b', to: 'host/sheets', count: 1 },
     ]);
     expect(relatedTo(m, 'pointer/ledger').map((r) => [r.to, r.kind])).toEqual([['host/node-a', 'backs-up'], ['credential/sheet-key@node-a#0', 'credential']]);
-    expect(relatedTo(m, 'host/node-a').map((r) => [r.from, r.kind])).toEqual([['host/child', 'parent'], ['pointer/ledger@sheets#0', 'backs-up']]);
+    expect(relatedTo(m, 'host/node-a').map((r) => [r.from, r.kind])).toEqual([['pointer/ledger@sheets#0', 'backs-up']]);
     expect([...matchLegend(m, 'purpose', 'other')].every((id) => id.startsWith('project/'))).toBe(true);
+  });
+
+  it('没有内容的虚拟机画在宿主机框内，有内容的虚拟机和云主机仍是独立节点', () => {
+    const d = data();
+    d.hosts.push(
+      asset('cloud', { kind: 'platform' }), asset('guest', { kind: 'vm', parent_host: 'node-a', platform: 'android' }),
+      asset('busy', { kind: 'vm', parent_host: 'node-a' }), asset('rented', { kind: 'vm', parent_host: 'cloud' }),
+    );
+    d.projects.push(asset('inside', { host: 'busy', deploy: '/d' }));
+    d.credentials.push(asset('guest-key', { host: 'node-b', target_host: 'guest' }));
+    const m = buildModel(d);
+    const nodes = buildNodes(m);
+    expect(nodes.map((n) => n.id)).not.toContain('host/guest');
+    expect(nodes.map((n) => n.id)).toEqual(expect.arrayContaining(['host/busy', 'host/rented']));
+    expect(nodes.find((n) => n.id === 'host/node-a')!.blocks.map((b) => b.block.id)).toContain('host/guest');
+    expect([...matchLegend(m, 'system', 'android')]).toEqual(['host/guest']);
+    expect(relatedTo(m, 'host/busy').map((r) => [r.from, r.to, r.kind])).toEqual([['host/busy', 'host/node-a', 'parent']]);
+    expect(relatedTo(m, 'host/guest').map((r) => [r.to, r.kind])).toEqual([['host/guest', 'accesses']]);
+    expect(m.links).toContainEqual({ kind: 'relation', from: 'host/node-b', to: 'host/node-a', count: 1 });
+  });
+
+  it('云平台靠近属于它的主机', () => {
+    const d: AssetMapData = { hosts: [], projects: [], pointers: [], credentials: [], positions: {} };
+    for (let i = 0; i < 6; i++) {
+      d.hosts.push(asset(`srv${i}`, { kind: 'server', parent_host: `cloud${i}` }, [i < 3 ? 'personal' : 'company']), asset(`cloud${i}`, { kind: 'platform' }));
+      for (let p = 0; p < 12; p++) d.projects.push(asset(`p${i}-${p}`, { host: `srv${i}`, deploy: '/d' }));
+    }
+    const m = buildModel(d);
+    const nodes = buildNodes(m);
+    const at = autoLayout(nodes, m);
+    const center = (id: string) => at[id].x + nodes.find((n) => n.id === id)!.w / 2;
+    expect(overlaps(nodes.map((n) => ({ ...n, ...at[n.id] })))).toEqual([]);
+    for (let i = 0; i < 6; i++) expect(Math.abs(center(`host/cloud${i}`) - center(`host/srv${i}`))).toBeLessThan(500);
   });
 
   it('平台排在所有主机上方且互不重叠', () => {

@@ -276,7 +276,9 @@ interface NodeShapeProps {
 }
 
 export const NodeShape = memo(function NodeShape({ node, active, wholeHosts, selected }: NodeShapeProps) {
-  const dim = active && !active.has(node.id) && (wholeHosts || node.forge) ? ' dim' : '';
+  // 按主机筛选命中框内的虚拟机时，宿主机外框保持可见，只变淡其余内容
+  const guestOnly = wholeHosts && active && !active.has(node.id) && node.blocks.some((b) => active.has(b.block.id));
+  const dim = active && !active.has(node.id) && ((wholeHosts && !guestOnly) || node.forge) ? ' dim' : '';
   const look = node.forge
     ? `map-forge forge-${node.forge.type || 'other'}`
     : `map-host ${node.host!.retired ? 'sys-retired' : `sys-${node.host!.system}`}`;
@@ -285,7 +287,7 @@ export const NodeShape = memo(function NodeShape({ node, active, wholeHosts, sel
       {node.forge && <ForgeShape forge={node.forge} w={node.w} h={node.h} />}
       {node.host && <HostShape host={node.host} w={node.w} h={node.h} />}
       {node.blocks.map((b) => (
-        <BlockShape key={b.block.id} placed={b} active={wholeHosts ? null : active} selected={selected} />
+        <BlockShape key={b.block.id} placed={b} active={wholeHosts && !guestOnly ? null : active} selected={selected} />
       ))}
     </g>
   );

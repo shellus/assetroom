@@ -13,11 +13,11 @@ export interface Instance {
   hasCode: boolean;
 }
 
-/** 放在主机里的一项资产：项目、数据指针或凭据 */
+/** 放在主机里的一项资产：项目、数据指针、凭据，或运行在该主机上的虚拟机 */
 export interface Item {
   /** 形如 project/<标识> */
   ref: string;
-  kind: ItemKind;
+  kind: ItemKind | 'host';
   slug: string;
   title: string;
   summary: string;
@@ -42,6 +42,8 @@ export interface Host {
   retired: boolean;
   /** 所在的宿主机或云平台 */
   parent: string;
+  /** 画在宿主机框内，不单独成为节点 */
+  nested: boolean;
 }
 
 export interface Forge {
@@ -154,6 +156,7 @@ export function buildModel(data: AssetMapData): MapModel {
       system: machine === 'platform' ? 'hosted' : readSystem(h.spec.platform),
       retired: text(h.spec.status) === 'retired',
       parent: text(h.spec.parent_host).toLowerCase(),
+      nested: false,
     };
   });
   const hostSlugs = new Set(hosts.map((h) => h.slug));
@@ -184,7 +187,27 @@ export function buildModel(data: AssetMapData): MapModel {
   data.projects.forEach((a) => add('project', a));
   data.pointers.forEach((a) => add('pointer', a));
   data.credentials.forEach((a) => add('credential', a));
-  return { hosts, items, forges: [...forges.values()], blocks, links: mergeLinks(items, blocks, hostSlugs) };
+  nestGuests(data.hosts, hosts, blocks);
+  return { hosts, items, forges: [...forges.values()], blocks, links: mergeLinks(items, blocks, hosts) };
+}
+
+/** 内部没有登记内容的虚拟机画在宿主机框内；云主机属于平台，仍单独显示 */
+function nestGuests(assets: MapAsset[], hosts: Host[], blocks: Block[]) {
+  const occupied = new Set(blocks.map((b) => b.host));
+  const bySlug = new Map(hosts.map((h) => [h.slug, h]));
+  hosts.forEach((h, i) => {
+    const parent = bySlug.get(h.parent);
+    if (h.machine !== 'vm' || occupied.has(h.slug) || !parent || parent.machine === 'platform' || parent.machine === 'vm') return;
+    h.nested = true;
+    blocks.push({
+      // 与主机节点同名，选中、筛选与连线可直接定位到它
+      id: hostNode(h.slug), host: parent.slug, runtime: null, source: 'deploy',
+      item: {
+        ref: hostNode(h.slug), kind: 'host', slug: h.slug, title: h.title, summary: assets[i].summary,
+        level: null, purpose: 'other', language: 'none', instances: [], forges: [], relations: [],
+      },
+    });
+  });
 }
 
 export const blocksOf = (blocks: Block[], ref: string) => blocks.filter((b) => b.item.ref === ref);
@@ -202,7 +225,9 @@ export function deployPairs(own: Block[]): [Block, Block][] {
   return own.filter((b) => b.source === 'deploy' && b.host !== from.host).map((b) => [from, b]);
 }
 
-function mergeLinks(items: Map<string, Item>, blocks: Block[], hosts: Set<string>): Link[] {
+function mergeLinks(items: Map<string, Item>, blocks: Block[], hosts: Host[]): Link[] {
+  // 画在宿主机框内的虚拟机没有自己的节点，连线接到宿主机
+  const nodeOf = new Map(hosts.map((h) => [hostNode(h.slug), hostNode(h.nested ? h.parent : h.slug)]));
   const merged = new Map<string, Link>();
   const add = (kind: Link['kind'], from: string, to: string) => {
     const key = `${kind}|${from}|${to}`;
@@ -218,8 +243,9 @@ function mergeLinks(items: Map<string, Item>, blocks: Block[], hosts: Set<string
     for (const [a, b] of deployPairs(own)) add('deploy', hostNode(a.host), hostNode(b.host));
     // 凭据从存放它的主机指向所访问的平台
     for (const r of item.relations) {
-      if (r.kind !== 'accesses' || !hosts.has(r.to.slice('host/'.length))) continue;
-      for (const host of new Set(own.map((b) => hostNode(b.host)))) if (host !== r.to) add('relation', host, r.to);
+      const target = nodeOf.get(r.to);
+      if (r.kind !== 'accesses' || !target) continue;
+      for (const host of new Set(own.map((b) => hostNode(b.host)))) if (host !== target) add('relation', host, target);
     }
   }
   return [...merged.values()];
@@ -242,7 +268,7 @@ export function relatedTo(model: MapModel, ref: string): Related[] {
     const exists = new Set(model.hosts.map((h) => hostNode(h.slug)));
     for (const h of model.hosts) {
       const [child, parent] = [hostNode(h.slug), hostNode(h.parent)];
-      if (h.parent && exists.has(parent) && (child === ref || parent === ref)) add(child, parent, 'parent');
+      if (h.parent && !h.nested && exists.has(parent) && (child === ref || parent === ref)) add(child, parent, 'parent');
     }
   }
   const self = deployedFirst(ref)[0];

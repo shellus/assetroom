@@ -1,9 +1,10 @@
-import type { ItemKind, Purpose } from './vocab';
+import type { Item } from './model';
+import type { Purpose } from './vocab';
 
-/** 项目按用途区分外形，数据指针与凭据各用一种 */
-export type ShapeKey = Purpose | Exclude<ItemKind, 'project'>;
+/** 项目按用途区分外形，其余各类内容各用一种 */
+export type ShapeKey = Purpose | Exclude<Item['kind'], 'project'>;
 
-export const shapeKey = (item: { kind: ItemKind; purpose: Purpose }): ShapeKey => (item.kind === 'project' ? item.purpose : item.kind);
+export const shapeKey = (item: Pick<Item, 'kind' | 'purpose'>): ShapeKey => (item.kind === 'project' ? item.purpose : item.kind);
 
 export interface Shape {
   /** 轮廓 */
@@ -90,6 +91,12 @@ export const SHAPES: Record<ShapeKey, (w: number, h: number) => Shape> = {
       inset: [0.2, 0.05, 0.04, 0.05],
     };
   },
+  // 虚拟机：带标题栏的窗口，右下叠一层
+  host: (w, h) => ({
+    outline: `M0 0H${w - 5}V${h - 5}H0z`,
+    detail: `M0 ${h * 0.17}H${w - 5}M5 ${h - 5}V${h}H${w}V5H${w - 5}`,
+    inset: [0.04, 0.2, 0.08, 0.12],
+  }),
   other: (w, h) => ({
     outline: `M6 0H${w - 6}Q${w} 0 ${w} 6V${h - 6}Q${w} ${h} ${w - 6} ${h}H6Q0 ${h} 0 ${h - 6}V6Q0 0 6 0z`,
     inset: [0.05, 0.05, 0.05, 0.05],

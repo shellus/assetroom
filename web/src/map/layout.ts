@@ -150,7 +150,7 @@ const SCOPES: Scope[] = ['personal', 'company', 'other'];
 export function buildNodes(model: MapModel): MapNode[] {
   const byHost = new Map<string, Block[]>();
   for (const b of model.blocks) byHost.set(b.host, [...(byHost.get(b.host) ?? []), b]);
-  const hosts = model.hosts.map((h) => hostNodeOf(h, byHost.get(h.slug) ?? []));
+  const hosts = model.hosts.filter((h) => !h.nested).map((h) => hostNodeOf(h, byHost.get(h.slug) ?? []));
   const forges = model.forges.map((forge) => ({ id: forgeNode(forge.id), forge, blocks: [], x: 0, y: 0, w: FORGE.w, h: FORGE.h }));
   return [...hosts, ...forges];
 }
@@ -175,6 +175,61 @@ function bandRows(nodes: MapNode[], width: number): MapNode[][] {
 
 const rowHeight = (row: MapNode[]) => Math.max(...row.map((n) => n.h));
 const bandHeight = (rows: MapNode[][]) => rows.reduce((s, r) => s + rowHeight(r) + BAND_GAP_Y, 0);
+
+/** 每个平台与各主机的关系数：合并连线、所属主机，以及主机内项目对平台的依赖 */
+function platformNeighbours(model: MapModel): Map<string, Map<string, number>> {
+  const near = new Map<string, Map<string, number>>();
+  const add = (platform: string, host: string, count: number) => {
+    const m = near.get(platform) ?? new Map<string, number>();
+    near.set(platform, m.set(host, (m.get(host) ?? 0) + count));
+  };
+  for (const l of model.links) {
+    add(l.from, l.to, l.count);
+    add(l.to, l.from, l.count);
+  }
+  for (const h of model.hosts) if (h.parent) add(hostNode(h.parent), hostNode(h.slug), 1);
+  for (const b of model.blocks) {
+    for (const r of b.item.relations) if (r.to.startsWith('host/')) add(r.to, hostNode(b.host), 1);
+  }
+  return near;
+}
+
+/** 按顺序排开一行，互不重叠且总体偏离期望位置最小；挤在一起的合并成一段整体居中 */
+function spread(line: { x: number; w: number }[], min: number, max: number): number[] {
+  const runs: { x: number; w: number; n: number; members: number[] }[] = [];
+  for (const c of line) {
+    let run = { x: c.x, w: c.w, n: 1, members: [c.w] };
+    for (let prev = runs[runs.length - 1]; prev && prev.x + prev.w + BAND_GAP_X > run.x; prev = runs[runs.length - 1]) {
+      runs.pop();
+      const shift = prev.w + BAND_GAP_X;
+      run = {
+        x: (prev.x * prev.n + (run.x - shift) * run.n) / (prev.n + run.n),
+        w: shift + run.w,
+        n: prev.n + run.n,
+        members: [...prev.members, ...run.members],
+      };
+    }
+    runs.push(run);
+  }
+  const xs = runs.flatMap((r) => {
+    let x = r.x;
+    return r.members.map((w) => {
+      const at = x;
+      x += w + BAND_GAP_X;
+      return at;
+    });
+  });
+  // 收进整张图的宽度内
+  for (let i = 0, edge = min; i < xs.length; i++) {
+    xs[i] = Math.max(xs[i], edge);
+    edge = xs[i] + line[i].w + BAND_GAP_X;
+  }
+  for (let i = xs.length - 1, edge = max; i >= 0; i--) {
+    xs[i] = Math.min(xs[i], edge - line[i].w);
+    edge = xs[i] - BAND_GAP_X;
+  }
+  return xs;
+}
 
 /** 自动布局：外部平台在顶部，主机按归属分区排在下方，取整张图在宽屏下显示最大的组合 */
 export function autoLayout(nodes: MapNode[], model: MapModel): Positions {
@@ -216,30 +271,21 @@ export function autoLayout(nodes: MapNode[], model: MapModel): Positions {
     x += p.w + GROUP_PAD * 2 + GROUP_GAP;
   }
 
-  // 平台尽量放在连线最多的主机上方，同一行内互不重叠
-  const widthOf = new Map(nodes.map((n) => [n.id, n.w]));
+  // 平台尽量放在与它关系最多的主机上方，同一行内互不重叠
+  const centerOf = new Map(nodes.map((n) => [n.id, (out[n.id]?.x ?? 0) + n.w / 2]));
+  const near = platformNeighbours(model);
   const wanted = (n: MapNode) => {
-    const main = model.links
-      .map((l) => ({ other: l.to === n.id ? l.from : l.from === n.id ? l.to : '', count: l.count }))
-      .filter((l) => out[l.other])
-      .sort((a, b) => b.count - a.count)[0];
-    return (main ? out[main.other].x + widthOf.get(main.other)! / 2 : width / 2) - n.w / 2;
+    const main = [...(near.get(n.id) ?? [])].filter(([id]) => out[id]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+    return (main ? centerOf.get(main[0])! : width / 2) - n.w / 2;
   };
   let y = 0;
   for (const row of rows) {
-    const line = row.map((n) => ({ n, x: wanted(n) })).sort((a, b) => a.x - b.x || a.n.id.localeCompare(b.n.id));
-    let next = -GROUP_PAD;
-    for (const c of line) {
-      c.x = Math.max(c.x, next);
-      next = c.x + c.n.w + BAND_GAP_X;
-    }
-    let limit = width - GROUP_PAD;
-    for (const c of [...line].reverse()) {
-      c.x = Math.min(c.x, limit - c.n.w);
-      limit = c.x - BAND_GAP_X;
-    }
     const height = rowHeight(row);
-    for (const c of line) out[c.n.id] = { x: c.x, y: y + height - c.n.h };
+    const line = row.map((n) => ({ n, x: wanted(n) })).sort((a, b) => a.x + a.n.w / 2 - b.x - b.n.w / 2 || a.n.id.localeCompare(b.n.id));
+    const xs = spread(line.map((c) => ({ x: c.x, w: c.n.w })), -GROUP_PAD, width - GROUP_PAD);
+    line.forEach(({ n }, i) => {
+      out[n.id] = { x: xs[i], y: y + height - n.h };
+    });
     y += height + BAND_GAP_Y;
   }
   return out;

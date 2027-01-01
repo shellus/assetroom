@@ -3,7 +3,7 @@ import { bounds, groupFrames, type MapNode, type Rect } from './layout';
 import { blockRect, MapDefs, NodeShape } from './MapNodes';
 import { blocksOf, deployPairs, forgeNode, relatedTo, repoSources, type Block, type MapModel, type Scope } from './model';
 import { labelSpot, overlapArea, route, routeLinks, toPath, type Point } from './route';
-import { ITEM_KINDS, LANGUAGES, PURPOSES, RELATIONS, RUNTIMES, SOURCES, type ItemKind } from './vocab';
+import { ITEM_KINDS, LANGUAGES, MACHINES, PURPOSES, RELATIONS, RUNTIMES, SOURCES, type ItemKind } from './vocab';
 
 interface View {
   x: number;
@@ -381,6 +381,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
 });
 
 function describe({ item, runtime, source }: Block): string {
+  if (item.kind === 'host') return MACHINES.vm;
   if (item.kind !== 'project') return ITEM_KINDS[item.kind];
   const running = source === 'code' ? SOURCES.code : `${runtime ? RUNTIMES[runtime] : '已部署'}${source === 'both' ? '，含源码' : ''}`;
   return [PURPOSES[item.purpose], item.language === 'none' ? '' : LANGUAGES[item.language], running].filter(Boolean).join(' · ');

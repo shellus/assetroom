@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"regexp"
+	"slices"
 )
 
 const (
@@ -18,11 +20,14 @@ var mapNodeRE = regexp.MustCompile(`^(host|forge)/[a-z0-9][a-z0-9._:-]{0,127}$`)
 
 // mapSpecFields 是地图需要的 spec 字段；其余内容（如 runbook_md）体积大且用不到，不随地图返回。
 var mapSpecFields = map[AssetKind][]string{
-	KindHost:    {"kind", "platform", "status", "code_platform"},
-	KindProject: {"level", "purpose", "language", "repository", "repositories", "host", "runtime", "deploy", "code_path", "instances", "relations"},
+	KindHost:    {"kind", "platform", "status", "code_platform", "parent_host"},
+	KindProject: {"level", "purpose", "language", "repository", "repositories", "host", "runtime", "deploy", "code_path", "instances", "relations", "credential_refs"},
+	KindPointer: {"host", "instances", "relations", "credential_refs"},
+	// 凭据只返回存放位置与用途，不得加入任何保密字段
+	KindCredential: {"host", "instances", "target_host"},
 }
 
-// MapAsset 是地图中的一台主机或一个项目。
+// MapAsset 是地图中的一项资产，Spec 只含 mapSpecFields 列出的字段。
 type MapAsset struct {
 	Slug    string                     `json:"slug"`
 	Title   string                     `json:"title"`
@@ -39,14 +44,20 @@ type MapPosition struct {
 
 // AssetMap 汇总绘制资产地图所需的全部数据，不含已归档与已删除资产。
 type AssetMap struct {
-	Hosts     []MapAsset             `json:"hosts"`
-	Projects  []MapAsset             `json:"projects"`
-	Positions map[string]MapPosition `json:"positions"`
+	Hosts       []MapAsset             `json:"hosts"`
+	Projects    []MapAsset             `json:"projects"`
+	Pointers    []MapAsset             `json:"pointers"`
+	Credentials []MapAsset             `json:"credentials"`
+	Positions   map[string]MapPosition `json:"positions"`
 }
 
 func (s *Store) AdminAssetMap(ctx context.Context) (AssetMap, error) {
-	out := AssetMap{Hosts: []MapAsset{}, Projects: []MapAsset{}, Positions: map[string]MapPosition{}}
-	assets, err := s.queryAssetsRaw(ctx, AssetFilter{Kinds: []string{string(KindHost), string(KindProject)}})
+	out := AssetMap{Hosts: []MapAsset{}, Projects: []MapAsset{}, Pointers: []MapAsset{}, Credentials: []MapAsset{}, Positions: map[string]MapPosition{}}
+	lists := map[string]*[]MapAsset{
+		string(KindHost): &out.Hosts, string(KindProject): &out.Projects,
+		string(KindPointer): &out.Pointers, string(KindCredential): &out.Credentials,
+	}
+	assets, err := s.queryAssetsRaw(ctx, AssetFilter{Kinds: slices.Collect(maps.Keys(lists))})
 	if err != nil {
 		return out, err
 	}
@@ -61,11 +72,8 @@ func (s *Store) AdminAssetMap(ctx context.Context) (AssetMap, error) {
 				item.Spec[key] = v
 			}
 		}
-		if a.Kind == string(KindHost) {
-			out.Hosts = append(out.Hosts, item)
-		} else {
-			out.Projects = append(out.Projects, item)
-		}
+		list := lists[a.Kind]
+		*list = append(*list, item)
 	}
 
 	rows, err := s.readDB.QueryContext(ctx, `SELECT node, x, y FROM map_positions`)

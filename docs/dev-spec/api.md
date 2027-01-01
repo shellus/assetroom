@@ -231,7 +231,7 @@
 | `POST /api/v1/admin/environments/{id}/rotate-token` | 轮换该环境的授权码（旧码立即失效，一次性返回新码明文） |
 | `POST /api/v1/admin/environments/{id}/revoke` | 立即撤销该环境授权码 |
 | `GET /api/v1/admin/environments/{id}/exposed-credentials` | 汇总该环境自创建以来读取过的全部 `credential` 资产清单与最后读取时间，用于退役或泄露后盘点密钥轮换范围 |
-| `GET /api/v1/admin/map` | 返回绘制资产地图所需的主机与项目（只含绘图字段，不含 `runbook_md` 等长文本）及已保存的节点位置 |
+| `GET /api/v1/admin/map` | 返回绘制资产地图所需的主机、项目、数据指针与凭据（只含绘图字段，不含 `runbook_md` 等长文本；凭据不含任何保密字段）及已保存的节点位置 |
 | `PUT /api/v1/admin/map/positions` | 保存节点位置 `{positions: {"host/<slug>": {x, y}}}`，只更新传入的节点 |
 | `DELETE /api/v1/admin/map/positions` | 清除全部已保存位置，恢复自动布局 |
 | `GET /api/v1/admin/audit` | 分页查询审计日志（支持按 `env_id`、`asset_kind`、`asset_slug`、`action`、时间范围筛选） |

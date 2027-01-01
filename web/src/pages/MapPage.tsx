@@ -11,6 +11,7 @@ import { autoLayout, buildNodes, type MapNode } from '../map/layout';
 import { MapCanvas, type MapCanvasHandle } from '../map/MapCanvas';
 import { MapLegend } from '../map/MapLegend';
 import { buildModel } from '../map/model';
+import { ITEM_KINDS, type ItemKind } from '../map/vocab';
 import { friendlyError } from '../utils/format';
 import '../map/map.css';
 
@@ -36,12 +37,13 @@ export function MapPage({ meta, onMetaRefresh }: MapPageProps) {
     validate: { show: (v) => (parseFilter(v) ? v : null) },
   });
 
-  const [data, setData] = useState<AssetMapData | null>(null);
+  const [data, setData] = useState<{ assets: AssetMapData; positions: AssetMapData['positions'] } | null>(null);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     try {
-      setData(await adminApi.getMap());
+      const assets = await adminApi.getMap();
+      setData({ assets, positions: assets.positions });
       setError('');
     } catch (err) {
       setError(friendlyError(err, '地图加载失败'));
@@ -51,9 +53,9 @@ export function MapPage({ meta, onMetaRefresh }: MapPageProps) {
     void load();
   }, [load]);
 
-  const hosts = data?.hosts;
-  const projects = data?.projects;
-  const model = useMemo(() => (hosts && projects ? buildModel({ hosts, projects, positions: {} }) : null), [hosts, projects]);
+  // 拖动只改变 positions，资产内容不变时不重新计算布局
+  const assets = data?.assets;
+  const model = useMemo(() => (assets ? buildModel(assets) : null), [assets]);
   const base = useMemo(() => {
     if (!model) return [];
     const nodes = buildNodes(model);
@@ -131,7 +133,13 @@ export function MapPage({ meta, onMetaRefresh }: MapPageProps) {
     () =>
       model
         ? [
-            { group: '项目', items: [...model.projects.values()].map((p) => ({ value: `project/${p.slug}`, label: p.title })) },
+            // 没有登记位置的数据指针和凭据不在图上，不列出
+            ...(Object.keys(ITEM_KINDS) as ItemKind[]).map((kind) => ({
+              group: ITEM_KINDS[kind],
+              items: [...model.items.values()]
+                .filter((i) => i.kind === kind && (kind === 'project' || i.instances.length > 0))
+                .map((i) => ({ value: i.ref, label: i.title })),
+            })),
             { group: '主机', items: model.hosts.map((h) => ({ value: `host/${h.slug}`, label: h.title })) },
           ]
         : [],
@@ -151,8 +159,8 @@ export function MapPage({ meta, onMetaRefresh }: MapPageProps) {
       <div className="map-toolbar">
         <Select
           className="map-search"
-          aria-label="搜索项目或主机"
-          placeholder="搜索项目或主机"
+          aria-label="搜索主机、项目或凭据"
+          placeholder="搜索主机、项目或凭据"
           leftSection={<Search size={16} />}
           searchable
           selectFirstOptionOnChange
@@ -204,7 +212,7 @@ export function MapPage({ meta, onMetaRefresh }: MapPageProps) {
             nodes={nodes}
             matched={matched}
             wholeHosts={filter !== null && isHostFilter(filter.key)}
-            selected={openKind === 'host' || model.projects.has(openSlug) ? open : ''}
+            selected={openKind === 'host' || model.items.has(open) ? open : ''}
             drawerWidth={DRAWER_WIDTH}
             onPick={pick}
             onMove={move}

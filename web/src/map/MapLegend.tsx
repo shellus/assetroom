@@ -2,24 +2,31 @@ import { useMemo, useState } from 'react';
 import { Button } from '@mantine/core';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { LEGEND, matchLegend, type LegendKey } from './filter';
-import { CodeBadge, MiniHost, ProjectShape, SystemIcon } from './MapNodes';
+import { CodeBadge, ItemShape, MiniHost, SystemIcon } from './MapNodes';
 import type { MapModel } from './model';
-import type { Language, Machine, Purpose, Runtime, System } from './vocab';
+import { shapeKey } from './shapes';
+import type { ItemKind, Language, Machine, Purpose, Runtime, System } from './vocab';
 
 function Sample({ kind, value }: { kind: LegendKey; value: string }) {
   const size = { w: 40, h: 26 };
   switch (kind) {
+    case 'kind':
+      return (
+        <g className={value === 'project' ? 'lang-typescript' : `lang-${value}`}>
+          <ItemShape {...size} shape={shapeKey({ kind: value as ItemKind, purpose: 'other' })} language="none" runtime={null} />
+        </g>
+      );
     case 'purpose':
-      return <g className="lang-none"><ProjectShape {...size} purpose={value as Purpose} language="none" runtime={null} /></g>;
+      return <g className="lang-none"><ItemShape {...size} shape={value as Purpose} language="none" runtime={null} /></g>;
     case 'language':
-      return <g className={`lang-${value}`}><ProjectShape {...size} purpose="other" language={value as Language} runtime={null} /></g>;
+      return <g className={`lang-${value}`}><ItemShape {...size} shape="other" language={value as Language} runtime={null} /></g>;
     case 'runtime':
-      return <g className="lang-typescript"><ProjectShape {...size} purpose="other" language="typescript" runtime={value as Runtime} /></g>;
+      return <g className="lang-typescript"><ItemShape {...size} shape="other" language="typescript" runtime={value as Runtime} /></g>;
     case 'source':
       return (
         <g className={`map-block lang-typescript ${value}`}>
           {value === 'code' ? (
-            <ProjectShape {...size} purpose="other" language="typescript" runtime={null} />
+            <ItemShape {...size} shape="other" language="typescript" runtime={null} />
           ) : (
             <g transform="translate(20 13) scale(1.5)"><CodeBadge /></g>
           )}

@@ -1,4 +1,9 @@
-import type { Purpose } from './vocab';
+import type { ItemKind, Purpose } from './vocab';
+
+/** 项目按用途区分外形，数据指针与凭据各用一种 */
+export type ShapeKey = Purpose | Exclude<ItemKind, 'project'>;
+
+export const shapeKey = (item: { kind: ItemKind; purpose: Purpose }): ShapeKey => (item.kind === 'project' ? item.purpose : item.kind);
 
 export interface Shape {
   /** 轮廓 */
@@ -9,8 +14,8 @@ export interface Shape {
   inset: [number, number, number, number];
 }
 
-/** 流程图式的基础图形，用外形区分项目用途 */
-export const SHAPES: Record<Purpose, (w: number, h: number) => Shape> = {
+/** 流程图式的基础图形 */
+export const SHAPES: Record<ShapeKey, (w: number, h: number) => Shape> = {
   proxy: (w, h) => ({
     outline: `M${h * 0.28} 0H${w - h * 0.28}L${w} ${h / 2}L${w - h * 0.28} ${h}H${h * 0.28}L0 ${h / 2}z`,
     inset: [0.14, 0.06, 0.14, 0.06],
@@ -67,6 +72,22 @@ export const SHAPES: Record<Purpose, (w: number, h: number) => Shape> = {
       outline: `M7 0H${w}V${h}H7V${b + t / 2}H0V${b - t / 2}H7V${a + t / 2}H0V${a - t / 2}H7z`,
       detail: tab(a) + tab(b),
       inset: [0.18, 0.04, 0.04, 0.04],
+    };
+  },
+  // 表格：左侧与顶部各一条分隔线
+  pointer: (w, h) => ({
+    outline: `M0 0H${w}V${h}H0z`,
+    detail: `M0 ${h * 0.17}H${w}M${w * 0.085} 0V${h}`,
+    inset: [0.11, 0.2, 0.03, 0.03],
+  }),
+  // 吊牌：左侧收窄并带穿绳孔
+  credential: (w, h) => {
+    const r = h * 0.09;
+    const x = h * 0.3;
+    return {
+      outline: `M${h * 0.32} 0H${w}V${h}H${h * 0.32}L0 ${h * 0.7}V${h * 0.3}z`,
+      detail: `M${x - r} ${h / 2}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0z`,
+      inset: [0.2, 0.05, 0.04, 0.05],
     };
   },
   other: (w, h) => ({

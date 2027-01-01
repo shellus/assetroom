@@ -36,11 +36,13 @@ export const SPEC_FIELDS: Record<AssetKind, SpecField[]> = {
     { key: 'description', label: '这台主机用来做什么', multiline: true },
     { key: 'kind', label: '机器类型', options: MACHINES },
     { key: 'platform', label: '系统', placeholder: '例如 linux' },
+    { key: 'parent_host', label: '所属主机或平台', shortLabel: '所属', placeholder: '虚拟机填宿主机标识，云主机填云平台标识' },
     { key: 'hardware', label: '配置', placeholder: '例如 4 核 4 GB' },
     { key: 'runbook_md', label: '维护说明', placeholder: '端口、服务和配置细节（支持 Markdown）', multiline: true },
   ],
   credential: [
     { key: 'token', label: '令牌', secret: true, onlyIfPresent: true },
+    { key: 'target_host', label: '用于访问哪个平台或主机', shortLabel: '用于访问', placeholder: '主机标识' },
     { key: 'usage_md', label: '使用说明', placeholder: '什么时候用、怎么用', multiline: true },
   ],
   deploy: [
@@ -53,6 +55,7 @@ export const SPEC_FIELDS: Record<AssetKind, SpecField[]> = {
   file: [{ key: 'notes_md', label: '备注', placeholder: '这个文件的用途', multiline: true }],
   pointer: [
     { key: 'uri', label: '存放位置', placeholder: 'rclone://backup-remote/path/to/archive' },
+    { key: 'host', label: '所在主机或平台', shortLabel: '所在', placeholder: '主机标识' },
     { key: 'storage_type', label: '存储方式', placeholder: '例如 restic' },
     { key: 'restore_md', label: '如何恢复', multiline: true },
   ],

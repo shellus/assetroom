@@ -1,8 +1,8 @@
 import { memo, useLayoutEffect, useRef } from 'react';
 import { HEADER, NAS_BAYS, STAND, type MapNode, type PlacedBlock, type Rect } from './layout';
 import type { Forge, Host } from './model';
-import { SHAPES } from './shapes';
-import { LANGUAGES, type Language, type Machine, type Purpose, type Runtime, type System } from './vocab';
+import { SHAPES, shapeKey, type ShapeKey } from './shapes';
+import { LANGUAGES, type Language, type Machine, type Runtime, type System } from './vocab';
 
 /** 底色纹样对应运行方式；Docker 与未填为纯色 */
 const PATTERNS: Partial<Record<Runtime, { size: number; path: string }>> = {
@@ -33,16 +33,16 @@ export function MapDefs() {
   );
 }
 
-interface ProjectShapeProps {
-  purpose: Purpose;
+interface ItemShapeProps {
+  shape: ShapeKey;
   language: Language;
   runtime: Runtime | null;
   w: number;
   h: number;
 }
 
-export function ProjectShape({ purpose, language, runtime, w, h }: ProjectShapeProps) {
-  const { outline, detail } = SHAPES[purpose](w, h);
+export function ItemShape({ shape, language, runtime, w, h }: ItemShapeProps) {
+  const { outline, detail } = SHAPES[shape](w, h);
   return (
     <>
       <path className="map-fill" d={outline} />
@@ -75,12 +75,23 @@ export function SystemIcon({ system }: { system: System }) {
           d="M6 7H10V13H6zM6 7V4.5A2.5 2.5 0 1 0 3.500 7zM10 7h2.500A2.500 2.500 0 1 0 10 4.500zM10 13v2.500A2.500 2.500 0 1 0 12.500 13zM6 13H3.500A2.500 2.500 0 1 0 6 15.500z"
         />
       );
+    case 'android':
+      return (
+        <>
+          <path className="map-solid" d="M1 13a7 7 0 0 1 14 0z" />
+          <path className="map-line" d="M4 6L2.500 3M12 6l1.500-3" />
+        </>
+      );
+    case 'ios':
+      return <path className="map-line" d="M4.500 1h7a1.500 1.500 0 0 1 1.500 1.500v14a1.500 1.500 0 0 1-1.500 1.500h-7A1.500 1.500 0 0 1 3 16.500v-14A1.500 1.500 0 0 1 4.500 1zM7 3.500h2M6.500 15.500h3" />;
+    case 'hosted':
+      return <path className="map-line" d="M4.500 15h8a3.500 3.500 0 0 0 .5-6.900A5 5 0 0 0 3.500 8 3.500 3.500 0 0 0 4.500 15z" />;
     default:
       return <path className="map-line bold" d="M4 7a4 4 0 1 1 6 3.500q-2 1-2 3M8 17v.2" />;
   }
 }
 
-/** 电脑带显示器底座、NAS 有硬盘位、服务器两侧有机架耳、虚拟机为虚线叠框 */
+/** 电脑带显示器底座、NAS 有硬盘位、服务器两侧有机架耳、虚拟机为虚线叠框、手机有底部横条、托管平台为大圆角 */
 function HostFrame({ machine, w, h }: { machine: Machine; w: number; h: number }) {
   if (machine === 'workstation') {
     const [b, c] = [h - STAND, w / 2];
@@ -107,6 +118,23 @@ function HostFrame({ machine, w, h }: { machine: Machine; w: number; h: number }
             <circle className="map-solid" cx={bay - 13} cy={14} r={3.5} />
           </g>
         ))}
+      </>
+    );
+  }
+  if (machine === 'phone') {
+    return (
+      <>
+        <rect className="map-body" width={w} height={h} rx={16} />
+        <path className="map-head" d={`M0 ${HEADER}V16a16 16 0 0 1 16-16H${w - 16}a16 16 0 0 1 16 16V${HEADER}z`} />
+        <path className="map-line slot" d={`M${w / 2 - 22} ${h - 10}h44`} />
+      </>
+    );
+  }
+  if (machine === 'platform') {
+    return (
+      <>
+        <rect className="map-body" width={w} height={h} rx={24} />
+        <path className="map-head" d={`M0 ${HEADER}V24a24 24 0 0 1 24-24H${w - 24}a24 24 0 0 1 24 24V${HEADER}z`} />
       </>
     );
   }
@@ -167,21 +195,23 @@ const shortName = (title: string) => title.replace(/（.*?）|\(.*?\)/g, '').tri
 
 function BlockShape({ placed, active, selected }: { placed: PlacedBlock; active: Set<string> | null; selected: string }) {
   const { block, x, y, w, h } = placed;
-  const { project } = block;
-  const [left, top, right, bottom] = SHAPES[project.purpose](w, h).inset;
-  const state = `${active && !active.has(block.id) ? ' dim' : ''}${selected === `project/${project.slug}` ? ' selected' : ''}`;
+  const { item } = block;
+  const shape = shapeKey(item);
+  const look = item.kind === 'project' ? item.language : item.kind;
+  const [left, top, right, bottom] = SHAPES[shape](w, h).inset;
+  const state = `${active && !active.has(block.id) ? ' dim' : ''}${selected === item.ref ? ' selected' : ''}`;
   return (
     <g
-      className={`map-block lang-${project.language} ${block.source}${state}`}
+      className={`map-block lang-${look} ${block.source}${state}`}
       transform={`translate(${x} ${y})`}
       data-block={block.id}
       tabIndex={0}
       role="button"
-      aria-label={`${project.title}，位于 ${block.host}`}
+      aria-label={`${item.title}，位于 ${block.host}`}
     >
-      <ProjectShape purpose={project.purpose} language={project.language} runtime={block.source === 'code' ? null : block.runtime} w={w} h={h} />
+      <ItemShape shape={shape} language={item.language} runtime={block.source === 'code' ? null : block.runtime} w={w} h={h} />
       <foreignObject x={w * left} y={h * top} width={w * (1 - left - right)} height={h * (1 - top - bottom)}>
-        <FittedName name={shortName(project.title)} />
+        <FittedName name={shortName(item.title)} />
       </foreignObject>
       {block.source === 'both' && (
         <g transform={`translate(${w - 8} 1)`}>
@@ -279,6 +309,20 @@ export function MiniHost({ machine }: { machine: Machine }) {
           <rect className="map-body" width={40} height={26} rx={3} />
           <path className="map-head" d="M4 14h7v8h-7zM12.500 14h7v8h-7zM21 14h7v8h-7zM29.500 14h7v8h-7z" />
           <path className="map-line" d="M5 7h16" />
+        </>
+      );
+    case 'phone':
+      return (
+        <>
+          <rect className="map-body" x={12} width={16} height={26} rx={3} />
+          <path className="map-line" d="M17 22h6" />
+        </>
+      );
+    case 'platform':
+      return (
+        <>
+          <rect className="map-body" width={40} height={26} rx={10} />
+          <path className="map-head" d="M0 10a10 10 0 0 1 10-10h20a10 10 0 0 1 10 10z" />
         </>
       );
     case 'vm':

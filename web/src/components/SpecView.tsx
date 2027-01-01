@@ -17,11 +17,13 @@ import type { Asset, AssetKind } from '../api/types';
 import { formatRelative, formatTime, tagLabel, tagPillClass } from '../utils/format';
 import { editableFields, fieldText, readArchive, readEnvMap, readRecords } from '../utils/spec';
 import { Disclosure } from './Disclosure';
+import { RelationList } from './RelationList';
 
 const FIELD_ICONS: Record<string, LucideIcon> = {
   repository: GitBranch,
   host: Server,
   target_host: Server,
+  parent_host: Server,
   project_slug: FolderGit2,
   deploy: FolderOpen,
   deploy_path: FolderOpen,
@@ -35,7 +37,7 @@ const FIELD_ICONS: Record<string, LucideIcon> = {
 };
 
 /** 值是另一项资产的标识时，点击可直接跳转 */
-const FIELD_LINKS: Record<string, AssetKind> = { host: 'host', target_host: 'host', project_slug: 'project' };
+const FIELD_LINKS: Record<string, AssetKind> = { host: 'host', target_host: 'host', parent_host: 'host', project_slug: 'project' };
 
 interface SpecViewProps {
   asset: Asset;
@@ -56,7 +58,7 @@ export function SpecView({ asset, linkTo }: SpecViewProps) {
     ...Object.keys(env ?? {}),
     ...(asset.kind === 'credential' ? ['token', 'private_key'].filter((k) => asset.spec[k]) : []),
   ];
-  const instances = asset.kind === 'project' ? readRecords(asset.spec, 'instances') : [];
+  const instances = readRecords(asset.spec, 'instances');
   const repositories = asset.kind === 'project' ? readRecords(asset.spec, 'repositories') : [];
   const archive = asset.kind === 'project' ? readArchive(asset.spec) : null;
   const introText = (intro && String(asset.spec[intro.key])) || asset.summary;
@@ -119,7 +121,7 @@ export function SpecView({ asset, linkTo }: SpecViewProps) {
       )}
 
       {instances.length > 0 && (
-        <Disclosure label={`部署在 ${instances.length} 个位置`}>
+        <Disclosure label={`${asset.kind === 'project' ? '部署' : '存放'}在 ${instances.length} 个位置`}>
           <ul className="record-list">
             {instances.map((inst, i) => {
               const host = String(inst.host ?? '');
@@ -128,7 +130,7 @@ export function SpecView({ asset, linkTo }: SpecViewProps) {
                   <Link to={(linkTo ?? detailPath)('host', host)} replace={Boolean(linkTo)} state={linkTo ? location.state : undefined}>
                     {host}
                   </Link>
-                  {['deploy', 'code_path'].map((k) => inst[k] ? <span key={k} className="mono">{String(inst[k])}</span> : null)}
+                  {['deploy', 'code_path', 'path'].map((k) => inst[k] ? <span key={k} className="mono">{String(inst[k])}</span> : null)}
                   {inst.note ? <span className="text-muted">{String(inst.note)}</span> : null}
                 </li>
               );
@@ -150,6 +152,8 @@ export function SpecView({ asset, linkTo }: SpecViewProps) {
           </ul>
         </Disclosure>
       )}
+
+      <RelationList asset={asset} linkTo={linkTo ?? detailPath} />
 
       {docs.map((f) => (
         <Disclosure key={f.key} label={f.label}>

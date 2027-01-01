@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AssetMapData, MapAsset } from '../api/types';
 import { matchLegend, parseFilter } from './filter';
 import { autoLayout, buildNodes, type MapNode } from './layout';
-import { buildModel, deployPairs, blocksOf, relatedBlocks, repoDomain } from './model';
+import { buildModel, deployPairs, blocksOf, relatedTo, repoDomain } from './model';
 import { crossings, labelSpot, route, routeLinks, toPath } from './route';
 import { SHAPES } from './shapes';
 import { PURPOSES } from './vocab';
@@ -25,7 +25,7 @@ const data = (): AssetMapData => ({
     asset('lib', { host: 'node-a', runtime: 'systemd', deploy: '/srv/lib', code_path: '/src/lib', purpose: 'nonsense', repository: 'https://git.example.com/g/lib.git' }),
     asset('sources', { host: 'node-a', code_path: '/src', repositories: [{ repository: 'ssh://git@git-internal.example.com:2222/g/a.git' }, { repository: 'git@other.example.org:b.git' }] }),
   ],
-  positions: {},
+  pointers: [], credentials: [], positions: {},
 });
 
 describe('地图数据', () => {
@@ -41,10 +41,10 @@ describe('地图数据', () => {
 
   it('区分源码与部署，忽略未登记的主机，未知取值回退', () => {
     const m = buildModel(data());
-    expect(m.blocks.map((b) => [b.project.slug, b.host, b.source, b.runtime])).toEqual([
+    expect(m.blocks.map((b) => [b.item.slug, b.host, b.source, b.runtime])).toEqual([
       ['app', 'node-b', 'code', null], ['app', 'node-a', 'deploy', 'compose'], ['lib', 'node-a', 'both', 'systemd'], ['sources', 'node-a', 'code', null],
     ]);
-    expect(m.projects.get('lib')).toMatchObject({ purpose: 'other', language: 'none', level: null });
+    expect(m.items.get('project/lib')).toMatchObject({ purpose: 'other', language: 'none', level: null });
     expect(m.hosts.map((h) => [h.machine, h.system, h.retired, h.scope])).toEqual([
       ['nas', 'linux', false, 'personal'], ['workstation', 'windows', false, 'personal'], ['server', 'macos', true, 'personal'], ['vm', 'unknown', false, 'company'],
     ]);
@@ -52,15 +52,52 @@ describe('地图数据', () => {
 
   it('部署线从源码指向其他主机，合并线带数量', () => {
     const m = buildModel(data());
-    expect(deployPairs(blocksOf(m.blocks, 'app')).map(([a, b]) => [a.host, b.host])).toEqual([['node-b', 'node-a']]);
+    expect(deployPairs(blocksOf(m.blocks, 'project/app')).map(([a, b]) => [a.host, b.host])).toEqual([['node-b', 'node-a']]);
     expect(m.links).toContainEqual({ kind: 'deploy', from: 'host/node-b', to: 'host/node-a', count: 1 });
     expect(m.links).toContainEqual({ kind: 'repo', from: 'host/node-a', to: 'forge/git.example.com', count: 2 });
   });
 
   it('关联项目去重并忽略不存在的目标', () => {
     const m = buildModel(data());
-    expect(relatedBlocks(m, 'app').map((r) => [r.from.project.slug, r.to.project.slug, r.kind])).toEqual([['app', 'lib', 'depends']]);
-    expect(relatedBlocks(m, 'lib').map((r) => [r.from.project.slug, r.to.project.slug])).toEqual([['app', 'lib']]);
+    const line = { from: 'project/app@node-a#1', to: 'project/lib@node-a#0', kind: 'depends' };
+    expect(relatedTo(m, 'project/app')).toEqual([line]);
+    expect(relatedTo(m, 'project/lib')).toEqual([line]);
+  });
+});
+
+describe('平台、数据与凭据', () => {
+  const rich = () => {
+    const d = data();
+    d.hosts.push(asset('sheets', { kind: 'platform' }), asset('child', { kind: 'vm', parent_host: 'node-a' }), asset('handset', { kind: 'phone', platform: 'android' }));
+    d.pointers.push(asset('ledger', { host: 'sheets', credential_refs: ['sheet-key'], relations: [{ to: 'host/node-a', kind: 'backs-up' }] }), asset('elsewhere', {}));
+    d.credentials.push(asset('sheet-key', { target_host: 'sheets', instances: [{ host: 'node-a' }, { host: 'node-b' }] }));
+    return buildModel(d);
+  };
+
+  it('平台没有操作系统，手机按 Android 与 iOS 区分', () => {
+    const hosts = new Map(rich().hosts.map((h) => [h.slug, h]));
+    expect(hosts.get('sheets')).toMatchObject({ scope: 'platform', system: 'hosted' });
+    expect(hosts.get('handset')).toMatchObject({ machine: 'phone', system: 'android' });
+  });
+
+  it('凭据从每台存放主机连到所访问的平台，数据指针连到凭据和主机', () => {
+    const m = rich();
+    expect(m.links.filter((l) => l.kind === 'relation')).toEqual([
+      { kind: 'relation', from: 'host/node-a', to: 'host/sheets', count: 1 }, { kind: 'relation', from: 'host/node-b', to: 'host/sheets', count: 1 },
+    ]);
+    expect(relatedTo(m, 'pointer/ledger').map((r) => [r.to, r.kind])).toEqual([['host/node-a', 'backs-up'], ['credential/sheet-key@node-a#0', 'credential']]);
+    expect(relatedTo(m, 'host/node-a').map((r) => [r.from, r.kind])).toEqual([['host/child', 'parent'], ['pointer/ledger@sheets#0', 'backs-up']]);
+    expect([...matchLegend(m, 'purpose', 'other')].every((id) => id.startsWith('project/'))).toBe(true);
+  });
+
+  it('平台排在所有主机上方且互不重叠', () => {
+    const m = rich();
+    const nodes = buildNodes(m);
+    const at = autoLayout(nodes, m);
+    const placed = nodes.map((n) => ({ ...n, ...at[n.id] }));
+    expect(overlaps(placed)).toEqual([]);
+    const sheets = placed.find((n) => n.id === 'host/sheets')!;
+    for (const n of placed) if (n.host && n.host.scope !== 'platform') expect(n.y).toBeGreaterThan(sheets.y + sheets.h);
   });
 });
 
@@ -69,12 +106,12 @@ const overlaps = (nodes: MapNode[]) =>
 
 describe('地图布局与连线', () => {
   it('没有资产时不报错', () => {
-    const m = buildModel({ hosts: [], projects: [], positions: {} });
+    const m = buildModel({ hosts: [], projects: [], pointers: [], credentials: [], positions: {} });
     expect(autoLayout(buildNodes(m), m)).toEqual({});
   });
 
   it('较大规模下节点与图形不重叠，合并线不穿过其他节点', () => {
-    const big: AssetMapData = { hosts: [], projects: [], positions: {} };
+    const big: AssetMapData = { hosts: [], projects: [], pointers: [], credentials: [], positions: {} };
     for (let h = 0; h < 30; h++) big.hosts.push(asset(`h${h}`, { kind: ['server', 'vm', 'nas', 'workstation'][h % 4] }, [h < 16 ? 'personal' : 'company']));
     for (let p = 0; p < 90; p++) {
       const host = p < 38 ? 0 : p % 20;
@@ -129,8 +166,8 @@ describe('地图筛选', () => {
   it('运行方式不含只有源码的位置，机器与系统按主机匹配', () => {
     const m = buildModel(data());
     const slugs = (key: Parameters<typeof matchLegend>[1], value: string) => [...matchLegend(m, key, value)];
-    expect(slugs('runtime', 'compose')).toEqual(['app@node-a#1']);
-    expect(slugs('source', 'code')).toEqual(['app@node-b#0', 'sources@node-a#0']);
+    expect(slugs('runtime', 'compose')).toEqual(['project/app@node-a#1']);
+    expect(slugs('source', 'code')).toEqual(['project/app@node-b#0', 'project/sources@node-a#0']);
     expect(slugs('language', 'go')).toHaveLength(2);
     expect(slugs('system', 'windows')).toEqual(['host/node-b']);
   });

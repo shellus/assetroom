@@ -54,13 +54,15 @@ Go 单程序提供以下子命令：
 | `kind` | `spec_json` 结构 | `files` 文件清单 |
 | --- | --- | --- |
 | `profile` | `{ "namespace": "...", "email": "...", "conventions_md": "...", "conventions_extra": { "agy": "..." } }` | 空 |
-| `host` | 兼容 `hosts.yaml` 条目字段：`name`、`description`、`kind`、`role`、`status`、`platform`、`hardware`、`traffic`、`price`、`ip`、`access_url`、`firewall_profile`，外加 `runbook_md`（Markdown 维护说明）及可选 `credential_refs`；运行自建代码平台的主机用 `code_platform: {type, name, domains}` 登记平台类型与域名（见 2.4 节） | 空 |
+| `host` | 兼容 `hosts.yaml` 条目字段：`name`、`description`、`kind`、`role`、`status`、`platform`、`hardware`、`traffic`、`price`、`ip`、`access_url`、`firewall_profile`，外加 `runbook_md`（Markdown 维护说明）及可选 `credential_refs`；运行自建代码平台的主机用 `code_platform: {type, name, domains}` 登记平台类型与域名（见 2.4 节）；虚拟机的宿主机或云主机所属的平台用 `parent_host` 登记；Cloudflare、在线文档、网盘等第三方平台也登记为主机，`kind` 填 `platform` | 空 |
 | `project` | 兼容 `projects.yaml` 条目字段：`name`、`level`、`description`、`repository`、`upstream`、`code_path`、`runtime`、`deploy`、`access_url`、`host`、`portable`、`system`、`relations`，外加 `purpose`（用途）、`language`（主要语言，取值见 2.4 节）、`runbook_md`（开工说明：依赖、构建测试与部署步骤）、`deploy_ref`、`credential_refs`；部署在多台主机的项目只登记一条，用 `instances: [{host, runtime, deploy, deploy_ref, code_path, access_url, note}]` 逐台列出，此时顶层不再填写 `host`、`deploy`、`deploy_ref`；一组只需登记地址的源码仓库用 `repositories: [{name, repository, code_path, description}]` 合并为一条。个人与公司归属不同的实例必须分开登记，避免共用标签导致越权可见 | 空 |
-| `credential` | `{ "credential_type": "env" \| "token" \| "ssh" \| "files", "env": {"KEY": "VAL"}, "token": "...", "ssh_host": "...", "ssh_user": "...", "ssh_port": 22, "usage_md": "..." }` | `ssh` 或 `files` 类型可附带私钥/证书文件（如 `id_ed25519`，记录权限位 `0600`） |
+| `credential` | `{ "credential_type": "env" \| "token" \| "ssh" \| "files", "env": {"KEY": "VAL"}, "token": "...", "ssh_host": "...", "ssh_user": "...", "ssh_port": 22, "usage_md": "...", "host": "...", "target_host": "..." }`；`host` 是凭据实际存放的主机，多处存放改用 `instances: [{host, path, note}]`，`target_host` 是它用于访问的平台或主机，这三项不属于保密内容 | `ssh` 或 `files` 类型可附带私钥/证书文件（如 `id_ed25519`，记录权限位 `0600`） |
 | `deploy` | `{ "project_slug": "...", "target_host": "...", "deploy_path": "...", "notes_md": "..." }` | 多文件树（相对路径、`sha256`、`size`、`mode`），拒绝包含 `.git/` 或 `source/` 目录以防误传源码库 |
 | `skill` | `{ "description": "...", "entry": "SKILL.md" }` | 多文件树（含顶层 `SKILL.md` 及 `rules/`、`scripts/`、`references/` 等） |
 | `file` | `{ "filename": "...", "mime_type": "...", "notes_md": "..." }` | 单个文件条目（`size <= max_file_bytes`） |
-| `pointer` | `{ "uri": "...", "storage_type": "restic" \| "rclone" \| "s3" \| "https" \| "ssh", "credential_refs": ["..."], "restore_md": "..." }` | 空 |
+| `pointer` | `{ "uri": "...", "storage_type": "restic" \| "rclone" \| "s3" \| "https" \| "ssh", "credential_refs": ["..."], "restore_md": "...", "host": "...", "relations": [...] }`；`host` 是数据所在的平台或主机，多份副本改用 `instances: [{host, path, note}]` | 空 |
+
+`relations` 为 `[{to, kind, note}]`，`to` 可写完整的 `<类型>/<标识>`，只写标识时指项目；`kind` 取值为 `depends`、`calls`、`exposes`、`backs-up`、`deploys`、`similar-to`。关系由 Agent 写入，后台详情页只读列出，并标明指向不存在资产的关系。
 
 ### 2.3 内容寻址 Blob 存储
 
@@ -70,17 +72,19 @@ Go 单程序提供以下子命令：
 
 ### 2.4 资产地图
 
-后台“地图”页把主机、项目和代码平台画在一张画布上，全部内容由主机与项目资产推导，不另存一份关系；只有手动拖动过的节点位置存入 `map_positions`，未拖动的节点使用自动布局。已归档与已删除的资产不显示。
+后台“地图”页把主机、代码平台以及主机内的项目、数据指针和凭据画在一张画布上，全部内容由资产推导，不另存一份关系；只有手动拖动过的节点位置存入 `map_positions`，未拖动的节点使用自动布局。已归档与已删除的资产不显示；没有登记所在主机的数据指针与凭据也不显示。凭据只向地图接口返回 `host`、`instances` 与 `target_host`，不返回任何保密字段。
 
 | 图中表现 | 来源字段 | 可识别的取值 |
 | --- | --- | --- |
-| 主机外框 | `host.kind` | `workstation`、`nas`、`server`、`vm`，其余按 `server` |
-| 主机颜色 | `host.platform` | `windows`、`macos`、`linux`（其他非空值按 Linux），留空显示“系统未填” |
+| 主机外框 | `host.kind` | `workstation`、`nas`、`server`、`vm`、`phone`、`platform`（第三方托管平台，排在画布顶部且不显示系统），其余按 `server` |
+| 主机颜色 | `host.platform` | `windows`、`macos`、`linux`、`android`、`ios`（其他非空值按 Linux），留空显示“系统未填” |
 | 项目图形 | `project.purpose` | `proxy`、`ingress`、`storage`、`account`、`ai`、`devops`、`monitor`、`messaging`、`docs`、`media`、`business` |
 | 项目颜色 | `project.language` | `typescript`、`javascript`、`python`、`go`、`rust`、`java`、`php`、`shell`、`html`；现成软件留空 |
 | 项目底色 | 实例的 `runtime` | `compose`、`systemd`、`cron`、`binary`、`external` |
 | 项目大小 | `project.level` | 90 及以上为大，60 以下为小，其余与未填为中 |
 | 虚线与 `</>` 角标 | 实例的 `deploy`、`code_path` | 只有源码为虚线空心，部署并含源码带角标 |
+| 数据指针与凭据 | 两类资产的 `host` 或 `instances` | 各用一种固定外形与颜色，在每个存放位置各画一个 |
+| 关联连线 | `relations`、`credential_refs`、`target_host`、`parent_host` | 选中资产后显示；凭据存放主机到所访问平台的连线常显 |
 | 代码平台 | 仓库地址的域名、`host.code_platform` | 内置识别 GitHub、GitLab 与 CNB 公共站点；自建平台的 `type` 可填 `gitlab`、`gitea`，`domains` 中的多个域名合并为一个节点；未登记的域名直接显示域名 |
 
 `purpose`、`language` 不做写入校验，未识别的取值按未填显示。取值定义在 `web/src/map/vocab.ts`，增加取值时同步更新图形、颜色与本表。

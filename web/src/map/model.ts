@@ -1,8 +1,9 @@
 import type { AssetMapData, MapAsset } from '../api/types';
+import { readRelations } from '../utils/relations';
 import { readRecords } from '../utils/spec';
 import {
   LANGUAGES, MACHINES, PURPOSES, RUNTIMES, pick,
-  type Language, type Machine, type Purpose, type Runtime, type System,
+  type ItemKind, type Language, type Machine, type Purpose, type Runtime, type System,
 } from './vocab';
 
 export interface Instance {
@@ -12,7 +13,11 @@ export interface Instance {
   hasCode: boolean;
 }
 
-export interface Project {
+/** 放在主机里的一项资产：项目、数据指针或凭据 */
+export interface Item {
+  /** 形如 project/<标识> */
+  ref: string;
+  kind: ItemKind;
   slug: string;
   title: string;
   summary: string;
@@ -22,10 +27,11 @@ export interface Project {
   instances: Instance[];
   /** 所在代码平台，每个仓库一项 */
   forges: string[];
+  /** 目标形如 project/<标识> 或 host/<标识> */
   relations: { to: string; kind: string }[];
 }
 
-export type Scope = 'personal' | 'company' | 'other';
+export type Scope = 'platform' | 'personal' | 'company' | 'other';
 
 export interface Host {
   slug: string;
@@ -34,6 +40,8 @@ export interface Host {
   machine: Machine;
   system: System;
   retired: boolean;
+  /** 所在的宿主机或云平台 */
+  parent: string;
 }
 
 export interface Forge {
@@ -46,14 +54,14 @@ export interface Forge {
 export interface Block {
   id: string;
   host: string;
-  project: Project;
+  item: Item;
   runtime: Runtime | null;
   source: 'deploy' | 'code' | 'both';
 }
 
 export interface MapModel {
   hosts: Host[];
-  projects: Map<string, Project>;
+  items: Map<string, Item>;
   forges: Forge[];
   blocks: Block[];
   /** 平时显示的合并连线 */
@@ -61,7 +69,7 @@ export interface MapModel {
 }
 
 export interface Link {
-  kind: 'repo' | 'deploy';
+  kind: 'repo' | 'deploy' | 'relation';
   from: string;
   to: string;
   count: number;
@@ -105,6 +113,7 @@ function readSystem(raw: unknown): System {
   const v = text(raw).toLowerCase();
   if (v.startsWith('win')) return 'windows';
   if (v.startsWith('mac') || v === 'darwin') return 'macos';
+  if (v === 'android' || v === 'ios') return v;
   return v ? 'linux' : 'unknown';
 }
 
@@ -134,41 +143,51 @@ export function buildModel(data: AssetMapData): MapModel {
     return f.id;
   };
 
-  const hosts: Host[] = data.hosts.map((h) => ({
-    slug: h.slug,
-    title: h.title,
-    scope: h.tags.includes('company') ? 'company' : h.tags.includes('personal') ? 'personal' : 'other',
-    machine: pick(MACHINES, h.spec.kind, 'server'),
-    system: readSystem(h.spec.platform),
-    retired: text(h.spec.status) === 'retired',
-  }));
+  const hosts: Host[] = data.hosts.map((h) => {
+    const machine = pick(MACHINES, h.spec.kind, 'server');
+    const owner = h.tags.includes('company') ? 'company' : h.tags.includes('personal') ? 'personal' : 'other';
+    return {
+      slug: h.slug,
+      title: h.title,
+      scope: machine === 'platform' ? 'platform' : owner,
+      machine,
+      system: machine === 'platform' ? 'hosted' : readSystem(h.spec.platform),
+      retired: text(h.spec.status) === 'retired',
+      parent: text(h.spec.parent_host).toLowerCase(),
+    };
+  });
   const hostSlugs = new Set(hosts.map((h) => h.slug));
 
-  const projects = new Map<string, Project>();
+  const items = new Map<string, Item>();
   const blocks: Block[] = [];
-  for (const p of data.projects) {
-    const project: Project = {
-      slug: p.slug,
-      title: p.title,
-      summary: p.summary,
-      level: typeof p.spec.level === 'number' ? p.spec.level : null,
-      purpose: pick(PURPOSES, p.spec.purpose, 'other'),
-      language: pick(LANGUAGES, p.spec.language, 'none'),
-      instances: readInstances(p.spec),
-      forges: [p.spec.repository, ...readRecords(p.spec, 'repositories').map((r) => r.repository)].map(addRepo).filter(Boolean),
-      relations: readRecords(p.spec, 'relations').map((r) => ({ to: text(r.to), kind: text(r.kind) })),
+  const add = (kind: ItemKind, a: MapAsset) => {
+    const item: Item = {
+      ref: `${kind}/${a.slug}`,
+      kind,
+      slug: a.slug,
+      title: a.title,
+      summary: a.summary,
+      level: typeof a.spec.level === 'number' ? a.spec.level : null,
+      purpose: pick(PURPOSES, a.spec.purpose, 'other'),
+      language: pick(LANGUAGES, a.spec.language, 'none'),
+      instances: readInstances(a.spec),
+      forges: [a.spec.repository, ...readRecords(a.spec, 'repositories').map((r) => r.repository)].map(addRepo).filter(Boolean),
+      relations: readRelations(a.spec),
     };
-    projects.set(p.slug, project);
-    project.instances.forEach((i, n) => {
+    items.set(item.ref, item);
+    item.instances.forEach((i, n) => {
       if (!hostSlugs.has(i.host)) return;
       const source = i.hasCode ? (i.deployed ? 'both' : 'code') : 'deploy';
-      blocks.push({ id: `${p.slug}@${i.host}#${n}`, host: i.host, project, runtime: i.runtime, source });
+      blocks.push({ id: `${item.ref}@${i.host}#${n}`, host: i.host, item, runtime: i.runtime, source });
     });
-  }
-  return { hosts, projects, forges: [...forges.values()], blocks, links: mergeLinks(projects, blocks) };
+  };
+  data.projects.forEach((a) => add('project', a));
+  data.pointers.forEach((a) => add('pointer', a));
+  data.credentials.forEach((a) => add('credential', a));
+  return { hosts, items, forges: [...forges.values()], blocks, links: mergeLinks(items, blocks, hostSlugs) };
 }
 
-export const blocksOf = (blocks: Block[], slug: string) => blocks.filter((b) => b.project.slug === slug);
+export const blocksOf = (blocks: Block[], ref: string) => blocks.filter((b) => b.item.ref === ref);
 
 /** 仓库线的起点：有源码的位置；没有登记源码位置时用部署位置 */
 export function repoSources(own: Block[]): Block[] {
@@ -183,7 +202,7 @@ export function deployPairs(own: Block[]): [Block, Block][] {
   return own.filter((b) => b.source === 'deploy' && b.host !== from.host).map((b) => [from, b]);
 }
 
-function mergeLinks(projects: Map<string, Project>, blocks: Block[]): Link[] {
+function mergeLinks(items: Map<string, Item>, blocks: Block[], hosts: Set<string>): Link[] {
   const merged = new Map<string, Link>();
   const add = (kind: Link['kind'], from: string, to: string) => {
     const key = `${kind}|${from}|${to}`;
@@ -191,34 +210,54 @@ function mergeLinks(projects: Map<string, Project>, blocks: Block[]): Link[] {
     l.count += 1;
     merged.set(key, l);
   };
-  for (const p of projects.values()) {
-    const own = blocksOf(blocks, p.slug);
+  for (const item of items.values()) {
+    const own = blocksOf(blocks, item.ref);
     for (const host of new Set(repoSources(own).map((b) => b.host))) {
-      for (const f of p.forges) add('repo', hostNode(host), forgeNode(f));
+      for (const f of item.forges) add('repo', hostNode(host), forgeNode(f));
     }
     for (const [a, b] of deployPairs(own)) add('deploy', hostNode(a.host), hostNode(b.host));
+    // 凭据从存放它的主机指向所访问的平台
+    for (const r of item.relations) {
+      if (r.kind !== 'accesses' || !hosts.has(r.to.slice('host/'.length))) continue;
+      for (const host of new Set(own.map((b) => hostNode(b.host)))) if (host !== r.to) add('relation', host, r.to);
+    }
   }
   return [...merged.values()];
 }
 
-/** 与某个项目直接相关的其他项目；同一对项目的同类关系只保留一条 */
-export function relatedBlocks(model: MapModel, slug: string): { from: Block; to: Block; kind: string }[] {
-  const own = blocksOf(model.blocks, slug);
-  const self = own.find((b) => b.source !== 'code') ?? own[0];
-  if (!self) return [];
-  const nearest = (other: string) => {
-    const all = blocksOf(model.blocks, other);
-    const deployed = all.filter((b) => b.source !== 'code');
-    return deployed.find((b) => b.host === self.host) ?? deployed[0] ?? all[0];
-  };
-  const out = new Map<string, { from: Block; to: Block; kind: string }>();
-  for (const p of model.projects.values()) {
-    for (const r of p.relations) {
-      const outgoing = p.slug === slug;
-      const other = outgoing ? r.to : p.slug;
-      if ((!outgoing && r.to !== slug) || other === slug) continue;
-      const block = nearest(other);
-      if (block) out.set(`${outgoing}|${other}|${r.kind}`, outgoing ? { from: self, to: block, kind: r.kind } : { from: block, to: self, kind: r.kind });
+/** 两端为图形或主机节点的标识 */
+export interface Related {
+  from: string;
+  to: string;
+  kind: string;
+}
+
+/** 与所选资产直接相关的连线；同一对资产的同类关系只保留一条 */
+export function relatedTo(model: MapModel, ref: string): Related[] {
+  const out = new Map<string, Related>();
+  const add = (from: string, to: string, kind: string) => out.set(`${from}|${to}|${kind}`, { from, to, kind });
+  const deployedFirst = (r: string) => blocksOf(model.blocks, r).sort((a, b) => Number(a.source === 'code') - Number(b.source === 'code'));
+
+  if (ref.startsWith('host/')) {
+    const exists = new Set(model.hosts.map((h) => hostNode(h.slug)));
+    for (const h of model.hosts) {
+      const [child, parent] = [hostNode(h.slug), hostNode(h.parent)];
+      if (h.parent && exists.has(parent) && (child === ref || parent === ref)) add(child, parent, 'parent');
+    }
+  }
+  const self = deployedFirst(ref)[0];
+  for (const item of model.items.values()) {
+    for (const r of item.relations) {
+      if ((item.ref !== ref && r.to !== ref) || item.ref === r.to) continue;
+      if (r.to.startsWith('host/')) {
+        for (const b of blocksOf(model.blocks, item.ref)) add(b.id, r.to, r.kind);
+        continue;
+      }
+      if (!self) continue;
+      const outgoing = item.ref === ref;
+      const others = deployedFirst(outgoing ? r.to : item.ref);
+      const other = others.find((b) => b.host === self.host) ?? others[0];
+      if (other) add(...(outgoing ? [self.id, other.id] as const : [other.id, self.id] as const), r.kind);
     }
   }
   return [...out.values()];

@@ -29,7 +29,8 @@ const HOST_GAP_X = 60;
 const HOST_GAP_Y = 56;
 const GROUP_PAD = 40;
 const GROUP_GAP = 60;
-const FORGE = { w: 170, h: 84, gap: 104 };
+const FORGE = { w: 170, h: 84 };
+const TOP_GAP = 76;
 const MIN_WIDTH = 158;
 
 /** 主机内容区左右边距与底部额外高度 */
@@ -38,6 +39,8 @@ const FRAME: Record<Machine, { side: number; bottom: number }> = {
   nas: { side: 18, bottom: NAS_BAYS + 10 },
   server: { side: 27, bottom: 0 },
   vm: { side: 16, bottom: 0 },
+  phone: { side: 16, bottom: 20 },
+  platform: { side: 18, bottom: 4 },
 };
 
 /** 重要性越高图形越大 */
@@ -50,11 +53,12 @@ export function blockSize(level: number | null): { w: number; h: number } {
 function hostNodeOf(host: Host, blocks: Block[]): MapNode {
   const frame = FRAME[host.machine];
   const sized = blocks
-    .map((block) => ({ block, ...blockSize(block.project.level), x: 0, y: 0 }))
+    .map((block) => ({ block, ...blockSize(block.item.level), x: 0, y: 0 }))
     .sort(
       (a, b) =>
         b.h - a.h ||
-        a.block.project.purpose.localeCompare(b.block.project.purpose) ||
+        a.block.item.kind.localeCompare(b.block.item.kind) * -1 ||
+        a.block.item.purpose.localeCompare(b.block.item.purpose) ||
         a.block.id.localeCompare(b.block.id),
     );
   const area = sized.reduce((s, b) => s + (b.w + BLOCK_GAP) * (b.h + BLOCK_GAP), 0);
@@ -151,10 +155,31 @@ export function buildNodes(model: MapModel): MapNode[] {
   return [...hosts, ...forges];
 }
 
-/** 自动布局：按归属分区，各区宽度取整张图在宽屏下显示最大的组合 */
+const BAND_GAP_X = 56;
+const BAND_GAP_Y = 44;
+
+/** 顶部的外部平台分行：先放代码平台与空平台，有内容的平台较高，另起一行 */
+function bandRows(nodes: MapNode[], width: number): MapNode[][] {
+  const rows: MapNode[][] = [];
+  let used = Infinity;
+  for (const n of [...nodes].sort((a, b) => a.h - b.h || a.id.localeCompare(b.id))) {
+    if (used + n.w > width) {
+      rows.push([]);
+      used = 0;
+    }
+    rows[rows.length - 1].push(n);
+    used += n.w + BAND_GAP_X;
+  }
+  return rows;
+}
+
+const rowHeight = (row: MapNode[]) => Math.max(...row.map((n) => n.h));
+const bandHeight = (rows: MapNode[][]) => rows.reduce((s, r) => s + rowHeight(r) + BAND_GAP_Y, 0);
+
+/** 自动布局：外部平台在顶部，主机按归属分区排在下方，取整张图在宽屏下显示最大的组合 */
 export function autoLayout(nodes: MapNode[], model: MapModel): Positions {
-  // 承载相同项目的主机排在一起
-  const signature = (n: MapNode) => n.blocks.map((b) => b.block.project.slug).sort().join(',');
+  // 承载相同内容的主机排在一起
+  const signature = (n: MapNode) => n.blocks.map((b) => b.block.item.ref).sort().join(',');
   const groups = SCOPES.map((scope) =>
     nodes
       .filter((n) => n.host?.scope === scope)
@@ -163,23 +188,27 @@ export function autoLayout(nodes: MapNode[], model: MapModel): Positions {
           b.blocks.length - a.blocks.length || signature(a).localeCompare(signature(b)) || a.id.localeCompare(b.id),
       ),
   ).filter((g) => g.length > 0);
+  const band = nodes.filter((n) => n.forge || n.host?.scope === 'platform');
 
-  const top = FORGE.h + FORGE.gap;
   const widths = Array.from({ length: 40 }, (_, i) => 400 + i * 70);
   let choices: Packed[][] = [[]];
-  let best: { score: number; packed: Packed[] } = { score: -1, packed: [] };
   for (const g of groups) {
     const unique = new Map(widths.map((w) => packGroup(g, w)).map((p) => [`${p.w}x${p.h}`, p]));
     choices = choices.flatMap((c) => [...unique.values()].map((p) => [...c, p]));
   }
+  const totalWidth = (packed: Packed[]) => packed.reduce((s, p) => s + p.w + GROUP_PAD * 2 + GROUP_GAP, -GROUP_GAP);
+  let best: { score: number; packed: Packed[] } = { score: -1, packed: [] };
   for (const packed of choices) {
     if (packed.length === 0) continue;
-    const w = packed.reduce((s, p) => s + p.w + GROUP_PAD * 2 + GROUP_GAP, -GROUP_GAP);
-    const h = Math.max(...packed.map((p) => p.h)) + top + GROUP_PAD * 2;
+    const w = totalWidth(packed);
+    const h = Math.max(...packed.map((p) => p.h)) + GROUP_PAD * 2 + bandHeight(bandRows(band, w)) + TOP_GAP;
     const score = Math.min(1.7 / w, 1 / h);
     if (score > best.score) best = { score, packed };
   }
 
+  const width = Math.max(totalWidth(best.packed), 1200);
+  const rows = bandRows(band, width);
+  const top = band.length > 0 ? bandHeight(rows) + TOP_GAP : 0;
   const out: Positions = {};
   let x = 0;
   for (const p of best.packed) {
@@ -187,21 +216,31 @@ export function autoLayout(nodes: MapNode[], model: MapModel): Positions {
     x += p.w + GROUP_PAD * 2 + GROUP_GAP;
   }
 
-  // 代码平台放在关联仓库最多的主机上方，互不重叠
-  const width = new Map(nodes.map((n) => [n.id, n.w]));
-  const wanted = nodes
-    .filter((n) => n.forge)
-    .map((n) => {
-      const main = model.links.filter((l) => l.to === n.id).sort((a, b) => b.count - a.count)[0];
-      const center = main && out[main.from] ? out[main.from].x + (width.get(main.from) ?? 0) / 2 : 0;
-      return { id: n.id, x: center - n.w / 2 };
-    })
-    .sort((a, b) => a.x - b.x);
-  let next = -Infinity;
-  for (const f of wanted) {
-    const fx = Math.max(f.x, next);
-    out[f.id] = { x: fx, y: 0 };
-    next = fx + FORGE.w + 70;
+  // 平台尽量放在连线最多的主机上方，同一行内互不重叠
+  const widthOf = new Map(nodes.map((n) => [n.id, n.w]));
+  const wanted = (n: MapNode) => {
+    const main = model.links
+      .map((l) => ({ other: l.to === n.id ? l.from : l.from === n.id ? l.to : '', count: l.count }))
+      .filter((l) => out[l.other])
+      .sort((a, b) => b.count - a.count)[0];
+    return (main ? out[main.other].x + widthOf.get(main.other)! / 2 : width / 2) - n.w / 2;
+  };
+  let y = 0;
+  for (const row of rows) {
+    const line = row.map((n) => ({ n, x: wanted(n) })).sort((a, b) => a.x - b.x || a.n.id.localeCompare(b.n.id));
+    let next = -GROUP_PAD;
+    for (const c of line) {
+      c.x = Math.max(c.x, next);
+      next = c.x + c.n.w + BAND_GAP_X;
+    }
+    let limit = width - GROUP_PAD;
+    for (const c of [...line].reverse()) {
+      c.x = Math.min(c.x, limit - c.n.w);
+      limit = c.x - BAND_GAP_X;
+    }
+    const height = rowHeight(row);
+    for (const c of line) out[c.n.id] = { x: c.x, y: y + height - c.n.h };
+    y += height + BAND_GAP_Y;
   }
   return out;
 }

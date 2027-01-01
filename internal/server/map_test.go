@@ -25,7 +25,7 @@ func TestAdminMapDataAndPositions(t *testing.T) {
 	put("host", "map-node", `{"kind":"vm","platform":"linux","runbook_md":"long-runbook","ip":"192.0.2.10"}`)
 	put("project", "map-app", `{"purpose":"backup","language":"go","runbook_md":"long-runbook","instances":[{"host":"map-node","runtime":"compose"}]}`)
 	put("project", "map-old", `{"archive":{"archived_at":1000,"reason":"停用"}}`)
-	put("credential", "map-key", `{"token":"must-not-leak"}`)
+	put("credential", "map-key", `{"token":"must-not-leak","env":{"K":"must-not-leak"},"private_key":"must-not-leak","usage_md":"must-not-leak","target_host":"map-node","instances":[{"host":"map-node","path":"~/.config/demo"}]}`)
 
 	jar, _ := cookiejar.New(nil)
 	client := &http.Client{Jar: jar}
@@ -71,7 +71,7 @@ func TestAdminMapDataAndPositions(t *testing.T) {
 	do("PUT", posPath, valid, "", http.StatusForbidden)
 
 	body := do("GET", mapPath, "", "", http.StatusOK)
-	for _, s := range []string{"map-node", "map-app", `"purpose":"backup"`, `"language":"go"`, `"positions":{}`} {
+	for _, s := range []string{"map-node", "map-app", `"purpose":"backup"`, `"language":"go"`, `"positions":{}`, `"map-key"`, `"target_host":"map-node"`} {
 		if !strings.Contains(body, s) {
 			t.Fatalf("地图缺少 %s: %s", s, body)
 		}

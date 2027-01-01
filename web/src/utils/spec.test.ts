@@ -40,7 +40,7 @@ describe('spec 表单转换', () => {
 
   it('多行密钥和非文本值不进入会破坏内容的表单控件', () => {
     const spec = { token: 'line1\nline2', usage_md: 3 };
-    expect(editableFields('credential', spec)).toEqual([]);
+    expect(editableFields('credential', spec).map((f) => f.key)).toEqual(['target_host']);
     expect(hiddenKeys('credential', spec)).toEqual(['token', 'usage_md']);
     expect(readEnvMap({ env: { PORT: 1 } })).toBeNull();
     expect(hiddenKeys('credential', { env: { PORT: 1 } })).toEqual(['env']);

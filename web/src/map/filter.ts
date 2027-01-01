@@ -1,8 +1,9 @@
 import type { MapModel } from './model';
 import { hostNode } from './model';
-import { LANGUAGES, MACHINES, PURPOSES, RUNTIMES, SOURCES, SYSTEMS } from './vocab';
+import { ITEM_KINDS, LANGUAGES, MACHINES, PURPOSES, RUNTIMES, SOURCES, SYSTEMS } from './vocab';
 
 export const LEGEND = {
+  kind: { label: '内容', items: ITEM_KINDS },
   purpose: { label: '用途', items: PURPOSES },
   language: { label: '语言', items: LANGUAGES },
   runtime: { label: '运行', items: RUNTIMES },
@@ -29,9 +30,11 @@ export function matchLegend(model: MapModel, key: LegendKey, value: string): Set
   return new Set(
     model.blocks
       .filter((b) => {
+        if (key === 'kind') return b.item.kind === value;
+        if (b.item.kind !== 'project') return false;
         if (key === 'runtime') return b.source !== 'code' && b.runtime === value;
         if (key === 'source') return b.source === value;
-        return b.project[key] === value;
+        return b.item[key] === value;
       })
       .map((b) => b.id),
   );

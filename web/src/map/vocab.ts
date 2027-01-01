@@ -38,11 +38,16 @@ export const RUNTIMES = {
 } as const;
 export type Runtime = keyof typeof RUNTIMES;
 
-export const MACHINES = { workstation: '电脑', nas: 'NAS', server: '服务器', vm: '虚拟机' } as const;
+export const MACHINES = { workstation: '电脑', nas: 'NAS', server: '服务器', vm: '虚拟机', phone: '手机', platform: '托管平台' } as const;
 export type Machine = keyof typeof MACHINES;
 
-export const SYSTEMS = { windows: 'Windows', linux: 'Linux', macos: 'macOS', unknown: '系统未填' } as const;
-export type System = keyof typeof SYSTEMS;
+export const SYSTEMS = { windows: 'Windows', linux: 'Linux', macos: 'macOS', android: 'Android', ios: 'iOS', unknown: '系统未填' } as const;
+/** 托管平台没有操作系统 */
+export type System = keyof typeof SYSTEMS | 'hosted';
+
+/** 能放进主机的资产；与接口中的资产类型同名 */
+export const ITEM_KINDS = { project: '项目', pointer: '数据与备份', credential: '凭据' } as const;
+export type ItemKind = keyof typeof ITEM_KINDS;
 
 export const SOURCES = { code: '只有源码', both: '部署含源码' } as const;
 
@@ -53,6 +58,9 @@ export const RELATIONS: Record<string, string> = {
   'backs-up': '备份',
   deploys: '部署',
   'similar-to': '类似',
+  credential: '使用凭据',
+  accesses: '访问',
+  parent: '属于',
 };
 
 export function pick<T extends object>(table: T, raw: unknown, fallback: keyof T): keyof T {

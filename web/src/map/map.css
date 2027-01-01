@@ -45,6 +45,8 @@
 .map-page .lang-shell { --lang: #7d8c26; }
 .map-page .lang-php { --lang: #8a5fc0; }
 .map-page .lang-none { --lang: #85898f; }
+.map-page .lang-pointer { --lang: #4f7d9a; }
+.map-page .lang-credential { --lang: #a8842c; }
 .map-page .forge-github { --lang: #4b5563; }
 .map-page .forge-gitlab { --lang: #dd6a2c; }
 .map-page .forge-cnb { --lang: #2f86c9; }
@@ -54,6 +56,9 @@
 .map-page .sys-windows { --sys: #4a7fc1; }
 .map-page .sys-linux { --sys: #5f9c45; }
 .map-page .sys-macos { --sys: #7d7f8c; }
+.map-page .sys-android { --sys: #2f9a78; }
+.map-page .sys-ios { --sys: #7d7f8c; }
+.map-page .sys-hosted { --sys: #2a8fa3; }
 .map-page .sys-unknown { --sys: #c29a2e; }
 .map-page .sys-retired { --sys: #9a9da1; }
 

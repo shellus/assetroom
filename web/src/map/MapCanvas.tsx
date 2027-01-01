@@ -1,9 +1,9 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { bounds, groupFrames, type MapNode, type Rect } from './layout';
 import { blockRect, MapDefs, NodeShape } from './MapNodes';
-import { blocksOf, deployPairs, forgeNode, relatedBlocks, repoSources, type Block, type MapModel, type Scope } from './model';
+import { blocksOf, deployPairs, forgeNode, relatedTo, repoSources, type Block, type MapModel, type Scope } from './model';
 import { labelSpot, overlapArea, route, routeLinks, toPath, type Point } from './route';
-import { LANGUAGES, PURPOSES, RELATIONS, RUNTIMES, SOURCES } from './vocab';
+import { ITEM_KINDS, LANGUAGES, PURPOSES, RELATIONS, RUNTIMES, SOURCES, type ItemKind } from './vocab';
 
 interface View {
   x: number;
@@ -28,11 +28,11 @@ interface MapCanvasProps {
   selected: string;
   /** 选中后右侧详情的宽度，选中的内容会让到它左边 */
   drawerWidth: number;
-  onPick: (target: { kind: 'project' | 'host'; slug: string } | null) => void;
+  onPick: (target: { kind: ItemKind | 'host'; slug: string } | null) => void;
   onMove: (id: string, at: { x: number; y: number }, done: boolean) => void;
 }
 
-const SCOPE_LABELS: Record<Scope, string> = { personal: '个人', company: '公司', other: '未标归属' };
+const SCOPE_LABELS: Record<Scope, string> = { platform: '外部平台', personal: '个人', company: '公司', other: '未标归属' };
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 5;
 const DRAG_THRESHOLD = 4;
@@ -67,7 +67,6 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   const [panning, setPanning] = useState(false);
   const [tip, setTip] = useState<{ block: Block; x: number; y: number } | null>(null);
   lastView = view;
-  const project = selected.startsWith('project/') ? selected.slice('project/'.length) : '';
 
   const rects = useMemo(() => {
     const out = new Map<string, Rect>();
@@ -99,29 +98,30 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       touched.add(from).add(to);
       list.push({ kind, label, points: route(a, b, [], { lane: (list.length % 4) * 6, ...ports }) });
     };
-    if (!project) return { list, touched };
-    const own = blocksOf(model.blocks, project);
-    const related = relatedBlocks(model, project);
+    if (!selected) return { list, touched };
+    const own = blocksOf(model.blocks, selected);
+    const related = relatedTo(model, selected);
+    const isOwn = (id: string) => id === selected || own.some((b) => b.id === id);
     own.forEach((b) => touched.add(b.id));
-    for (const f of new Set(model.projects.get(project)?.forges)) {
+    for (const f of new Set(model.items.get(selected)?.forges)) {
       for (const b of repoSources(own)) connect('repo', b.id, forgeNode(f));
     }
     const pairs = deployPairs(own);
     for (const [a, b] of pairs) connect('deploy', a.id, b.id, pairs.length < 4 ? '部署' : '');
-    // 关系较多时在所选项目的边上依次错开，避免多条线重合
+    // 关系较多时在所选资产的边上依次错开，避免多条线重合
     related.forEach((r, i) => {
       const at = (i - (related.length - 1) / 2) * Math.min(12, 84 / related.length);
-      const port = r.from.project.slug === project ? { from: at } : { to: at };
-      connect('relation', r.from.id, r.to.id, RELATIONS[r.kind] ?? r.kind, port);
+      const port = isOwn(r.from) ? { from: at } : { to: at };
+      connect('relation', r.from, r.to, RELATIONS[r.kind] ?? r.kind, port);
     });
     return { list, touched };
-  }, [model, rects, project]);
+  }, [model, rects, selected]);
 
   // 标签字号随缩放保持可读，并避开突出显示的图形与其他标签
   const labelScale = Math.min(1.7, Math.max(0.6, 1 / view.k));
   const labels = useMemo(() => {
     const shapes = [...wires.touched].flatMap((id) => rects.get(id) ?? []);
-    const own = blocksOf(model.blocks, project).map((b) => rects.get(b.id)!);
+    const own = blocksOf(model.blocks, selected).map((b) => rects.get(b.id)!);
     const length = (w: Wire) => w.points.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - w.points[i][0], p[1] - w.points[i][1]), 0);
     const taken: Rect[] = [];
     return wires.list
@@ -140,9 +140,11 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
         taken.push(box);
         return [{ text: w.label, width, at }];
       });
-  }, [wires, rects, labelScale, model.blocks, project]);
+  }, [wires, rects, labelScale, model.blocks, selected]);
 
-  const active = project ? wires.touched : matched;
+  // 只选中主机且没有连线时不变淡其他内容
+  const focused = wires.list.length > 0 || model.items.has(selected);
+  const active = focused ? wires.touched : matched;
 
   const canvasSize = () => svgRef.current!.getBoundingClientRect();
   /** 详情打开后仍可见的宽度；窄屏上详情占满全屏，不作避让 */
@@ -172,8 +174,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
         zoomAt(factor, box.width / 2, box.height / 2);
       },
       reveal: (asset) => {
-        const slug = asset.slice(asset.indexOf('/') + 1);
-        const r = rects.get(asset) ?? rects.get(blocksOf(model.blocks, slug)[0]?.id);
+        const r = rects.get(asset) ?? rects.get(blocksOf(model.blocks, asset)[0]?.id);
         if (!r) return;
         const box = canvasSize();
         const width = uncovered(box.width);
@@ -291,7 +292,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       const hidden = view.x + (r.x + r.w) * view.k - uncovered(canvasSize().width) + 24;
       if (hidden > 0 && uncovered(canvasSize().width) < canvasSize().width) setView((v) => ({ ...v, x: v.x - hidden }));
     }
-    if (block) onPick({ kind: 'project', slug: block.project.slug });
+    if (block) onPick({ kind: block.item.kind, slug: block.item.slug });
     else if (g.node?.host) onPick({ kind: 'host', slug: g.node.host.slug });
     else onPick(null);
   };
@@ -300,7 +301,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     const block = blockById.get(closestId(e, 'block') ?? '');
     if (!block || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
-    onPick({ kind: 'project', slug: block.project.slug });
+    onPick({ kind: block.item.kind, slug: block.item.slug });
   };
 
   return (
@@ -339,7 +340,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
             ))}
           </g>
           {nodes.map((n) => (
-            <NodeShape key={n.id} node={n} active={active} wholeHosts={wholeHosts && !project} selected={selected} />
+            <NodeShape key={n.id} node={n} active={active} wholeHosts={wholeHosts && !focused} selected={selected} />
           ))}
           <g className={active ? 'map-links faded' : 'map-links'}>
             {links.map(
@@ -370,16 +371,17 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
           className="map-tip"
           style={{ left: Math.min(tip.x + 14, window.innerWidth - 300), top: Math.min(tip.y + 14, window.innerHeight - 130) }}
         >
-          <strong>{tip.block.project.title}</strong>
+          <strong>{tip.block.item.title}</strong>
           <div>{describe(tip.block)}</div>
-          {tip.block.project.summary && <div className="map-tip-summary">{tip.block.project.summary}</div>}
+          {tip.block.item.summary && <div className="map-tip-summary">{tip.block.item.summary}</div>}
         </div>
       )}
     </>
   );
 });
 
-function describe({ project, runtime, source }: Block): string {
+function describe({ item, runtime, source }: Block): string {
+  if (item.kind !== 'project') return ITEM_KINDS[item.kind];
   const running = source === 'code' ? SOURCES.code : `${runtime ? RUNTIMES[runtime] : '已部署'}${source === 'both' ? '，含源码' : ''}`;
-  return [PURPOSES[project.purpose], project.language === 'none' ? '' : LANGUAGES[project.language], running].filter(Boolean).join(' · ');
+  return [PURPOSES[item.purpose], item.language === 'none' ? '' : LANGUAGES[item.language], running].filter(Boolean).join(' · ');
 }

@@ -52,6 +52,22 @@ export interface Asset extends Omit<AssetSummary, 'file_count' | 'total_bytes' |
   updated_by_env_id?: string;
 }
 
+/** 资产地图中的主机或项目，spec 只含绘图需要的字段 */
+export interface MapAsset {
+  slug: string;
+  title: string;
+  summary: string;
+  tags: string[];
+  spec: Record<string, unknown>;
+}
+
+export interface AssetMapData {
+  hosts: MapAsset[];
+  projects: MapAsset[];
+  /** 手动拖动过的节点位置，键为 host/<标识> 或 forge/<域名> */
+  positions: Record<string, { x: number; y: number }>;
+}
+
 export interface AssetRevision {
   revision: number;
   title: string;

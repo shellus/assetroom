@@ -1,4 +1,5 @@
 import {
+  Code,
   Cpu,
   FileText,
   FolderOpen,
@@ -7,13 +8,14 @@ import {
   KeyRound,
   Monitor,
   Server,
+  Shapes,
   FolderGit2,
   type LucideIcon,
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import type { Asset, AssetKind } from '../api/types';
 import { formatRelative, formatTime, tagLabel, tagPillClass } from '../utils/format';
-import { editableFields, readArchive, readEnvMap, readRecords } from '../utils/spec';
+import { editableFields, fieldText, readArchive, readEnvMap, readRecords } from '../utils/spec';
 import { Disclosure } from './Disclosure';
 
 const FIELD_ICONS: Record<string, LucideIcon> = {
@@ -24,6 +26,9 @@ const FIELD_ICONS: Record<string, LucideIcon> = {
   deploy: FolderOpen,
   deploy_path: FolderOpen,
   platform: Monitor,
+  kind: Server,
+  purpose: Shapes,
+  language: Code,
   hardware: Cpu,
   uri: HardDrive,
   storage_type: HardDrive,
@@ -76,7 +81,7 @@ export function SpecView({ asset, linkTo }: SpecViewProps) {
         <div className="fact-grid">
           {facts.map((f) => {
             const Icon = FIELD_ICONS[f.key] ?? FileText;
-            const value = String(asset.spec[f.key]);
+            const value = fieldText(f, String(asset.spec[f.key]));
             const target = FIELD_LINKS[f.key];
             const body = (
               <>

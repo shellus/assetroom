@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActionIcon, Button, PasswordInput, Textarea, TextInput } from '@mantine/core';
+import { ActionIcon, Button, PasswordInput, Select, Textarea, TextInput } from '@mantine/core';
 import { Plus, Trash2 } from 'lucide-react';
 import type { AssetKind } from '../api/types';
 import {
@@ -42,6 +42,22 @@ export function SpecEditor({ kind, text, onChange }: SpecEditorProps) {
                   autoComplete="new-password"
                   value={value}
                   onChange={(e) => update(e.currentTarget.value)}
+                />
+              );
+            }
+            if (f.options) {
+              const data = Object.entries(f.options).map(([v, label]) => ({ value: v, label }));
+              // 保留选项之外的已有取值，避免打开表单就像没填过
+              if (value && !(value in f.options)) data.push({ value, label: value });
+              return (
+                <Select
+                  key={f.key}
+                  label={f.label}
+                  placeholder="不填写"
+                  clearable
+                  data={data}
+                  value={value || null}
+                  onChange={(v) => update(v ?? '')}
                 />
               );
             }

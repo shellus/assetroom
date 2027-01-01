@@ -154,6 +154,10 @@ func (s *Server) registerRoutes() {
 
 	s.mux.HandleFunc("GET /api/v1/admin/audit", s.withAdminAuth(s.handleAdminListAudit))
 
+	s.mux.HandleFunc("GET /api/v1/admin/map", s.withAdminAuth(s.handleAdminMap))
+	s.mux.HandleFunc("PUT /api/v1/admin/map/positions", s.withAdminAuth(s.handleAdminSaveMapPositions))
+	s.mux.HandleFunc("DELETE /api/v1/admin/map/positions", s.withAdminAuth(s.handleAdminResetMapPositions))
+
 	// 4. Web 管理后台静态资源与 SPA 路由兜底
 	s.mux.HandleFunc("/", s.handleSPA)
 }

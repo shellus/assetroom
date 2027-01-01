@@ -1,4 +1,5 @@
 import type { AssetKind } from '../api/types';
+import { LANGUAGES, MACHINES, PURPOSES } from '../map/vocab';
 
 export interface SpecField {
   key: string;
@@ -11,11 +12,21 @@ export interface SpecField {
   secret?: boolean;
   /** 仅当内容里已有该字段时才显示 */
   onlyIfPresent?: boolean;
+  /** 固定选项：取值到显示名称 */
+  options?: Record<string, string>;
 }
+
+// “未分类”“未填”以不填写表示，不作为选项
+const { other: _other, ...PURPOSE_OPTIONS } = PURPOSES;
+const { none: _none, ...LANGUAGE_OPTIONS } = LANGUAGES;
+
+export const fieldText = (field: SpecField, value: string) => field.options?.[value] ?? value;
 
 export const SPEC_FIELDS: Record<AssetKind, SpecField[]> = {
   project: [
     { key: 'description', label: '这个项目是做什么的', multiline: true },
+    { key: 'purpose', label: '用途', options: PURPOSE_OPTIONS },
+    { key: 'language', label: '主要语言', options: LANGUAGE_OPTIONS },
     { key: 'repository', label: '代码仓库地址', shortLabel: '代码仓库', placeholder: 'git@example.com:owner/demo-service.git' },
     { key: 'host', label: '运行在哪台主机', shortLabel: '主机', placeholder: '主机标识，例如 prod-node-1' },
     { key: 'deploy', label: '部署目录', placeholder: '/data/compose/demo-service' },
@@ -23,6 +34,7 @@ export const SPEC_FIELDS: Record<AssetKind, SpecField[]> = {
   ],
   host: [
     { key: 'description', label: '这台主机用来做什么', multiline: true },
+    { key: 'kind', label: '机器类型', options: MACHINES },
     { key: 'platform', label: '系统', placeholder: '例如 linux' },
     { key: 'hardware', label: '配置', placeholder: '例如 4 核 4 GB' },
     { key: 'runbook_md', label: '维护说明', placeholder: '端口、服务和配置细节（支持 Markdown）', multiline: true },

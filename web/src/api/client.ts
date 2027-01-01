@@ -1,6 +1,7 @@
 import type {
   AdminMeta,
   Asset,
+  AssetMapData,
   AssetRef,
   AssetRevision,
   AssetSummary,
@@ -246,6 +247,13 @@ export const adminApi = {
       method: 'POST',
       body: JSON.stringify({ assets, add_tags: addTags, remove_tags: removeTags }),
     }),
+
+  getMap: () => request<AssetMapData>('/api/v1/admin/map'),
+
+  saveMapPositions: (positions: AssetMapData['positions']) =>
+    request<void>('/api/v1/admin/map/positions', { method: 'PUT', body: JSON.stringify({ positions }) }),
+
+  resetMapPositions: () => request<void>('/api/v1/admin/map/positions', { method: 'DELETE' }),
 
   listTemplates: () => request<{ templates: Template[] }>('/api/v1/admin/templates'),
 

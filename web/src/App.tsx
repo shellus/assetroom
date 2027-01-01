@@ -9,6 +9,7 @@ import { AuditPage } from './pages/AuditPage';
 import { EnvironmentDetailPage } from './pages/EnvironmentDetailPage';
 import { EnvironmentsPage } from './pages/EnvironmentsPage';
 import { LoginPage } from './pages/LoginPage';
+import { MapPage } from './pages/MapPage';
 import { TemplatesPage } from './pages/TemplatesPage';
 
 export function App() {
@@ -77,6 +78,7 @@ export function App() {
           path="/assets/:kind/:slug"
           element={<AssetDetailPage meta={meta} onMetaRefresh={() => void loadMeta()} />}
         />
+        <Route path="/map" element={<MapPage meta={meta} onMetaRefresh={() => void loadMeta()} />} />
         <Route path="/environments" element={<EnvironmentsPage meta={meta} />} />
         <Route path="/environments/:id" element={<EnvironmentDetailPage meta={meta} />} />
         <Route path="/templates" element={<TemplatesPage meta={meta} />} />

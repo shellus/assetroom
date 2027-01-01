@@ -54,8 +54,8 @@ Go 单程序提供以下子命令：
 | `kind` | `spec_json` 结构 | `files` 文件清单 |
 | --- | --- | --- |
 | `profile` | `{ "namespace": "...", "email": "...", "conventions_md": "...", "conventions_extra": { "agy": "..." } }` | 空 |
-| `host` | 兼容 `hosts.yaml` 条目字段：`name`、`description`、`kind`、`role`、`status`、`platform`、`hardware`、`traffic`、`price`、`ip`、`access_url`、`firewall_profile`，外加 `runbook_md`（Markdown 维护说明）及可选 `credential_refs` | 空 |
-| `project` | 兼容 `projects.yaml` 条目字段：`name`、`level`、`description`、`repository`、`upstream`、`code_path`、`runtime`、`deploy`、`access_url`、`host`、`portable`、`system`、`relations`，外加 `runbook_md`（开工说明：依赖、构建测试与部署步骤）、`deploy_ref`、`credential_refs`；部署在多台主机的项目只登记一条，用 `instances: [{host, runtime, deploy, deploy_ref, code_path, access_url, note}]` 逐台列出，此时顶层不再填写 `host`、`deploy`、`deploy_ref`；一组只需登记地址的源码仓库用 `repositories: [{name, repository, code_path, description}]` 合并为一条。个人与公司归属不同的实例必须分开登记，避免共用标签导致越权可见 | 空 |
+| `host` | 兼容 `hosts.yaml` 条目字段：`name`、`description`、`kind`、`role`、`status`、`platform`、`hardware`、`traffic`、`price`、`ip`、`access_url`、`firewall_profile`，外加 `runbook_md`（Markdown 维护说明）及可选 `credential_refs`；运行自建代码平台的主机用 `code_platform: {type, name, domains}` 登记平台类型与域名（见 2.4 节） | 空 |
+| `project` | 兼容 `projects.yaml` 条目字段：`name`、`level`、`description`、`repository`、`upstream`、`code_path`、`runtime`、`deploy`、`access_url`、`host`、`portable`、`system`、`relations`，外加 `purpose`（用途）、`language`（主要语言，取值见 2.4 节）、`runbook_md`（开工说明：依赖、构建测试与部署步骤）、`deploy_ref`、`credential_refs`；部署在多台主机的项目只登记一条，用 `instances: [{host, runtime, deploy, deploy_ref, code_path, access_url, note}]` 逐台列出，此时顶层不再填写 `host`、`deploy`、`deploy_ref`；一组只需登记地址的源码仓库用 `repositories: [{name, repository, code_path, description}]` 合并为一条。个人与公司归属不同的实例必须分开登记，避免共用标签导致越权可见 | 空 |
 | `credential` | `{ "credential_type": "env" \| "token" \| "ssh" \| "files", "env": {"KEY": "VAL"}, "token": "...", "ssh_host": "...", "ssh_user": "...", "ssh_port": 22, "usage_md": "..." }` | `ssh` 或 `files` 类型可附带私钥/证书文件（如 `id_ed25519`，记录权限位 `0600`） |
 | `deploy` | `{ "project_slug": "...", "target_host": "...", "deploy_path": "...", "notes_md": "..." }` | 多文件树（相对路径、`sha256`、`size`、`mode`），拒绝包含 `.git/` 或 `source/` 目录以防误传源码库 |
 | `skill` | `{ "description": "...", "entry": "SKILL.md" }` | 多文件树（含顶层 `SKILL.md` 及 `rules/`、`scripts/`、`references/` 等） |
@@ -67,6 +67,23 @@ Go 单程序提供以下子命令：
 - 所有附件文件在写入时流式计算 `SHA-256` 并限制字节数，校验通过后以原子 `rename` 存入 `<data_dir>/blobs/<sha256前2位>/<sha256>`。
 - 相同内容跨资产、跨历史版本只落盘一份；修改 `deploy` 或 `skill` 中的单个文件时，其余未改动文件直接复用既有 `sha256`，显著节省磁盘与备份体积。
 - Blob 文件不可原地修改；未被引用的孤儿 Blob 仅在管理员显式执行清理命令且超过保留窗口后回收。
+
+### 2.4 资产地图
+
+后台“地图”页把主机、项目和代码平台画在一张画布上，全部内容由主机与项目资产推导，不另存一份关系；只有手动拖动过的节点位置存入 `map_positions`，未拖动的节点使用自动布局。已归档与已删除的资产不显示。
+
+| 图中表现 | 来源字段 | 可识别的取值 |
+| --- | --- | --- |
+| 主机外框 | `host.kind` | `workstation`、`nas`、`server`、`vm`，其余按 `server` |
+| 主机颜色 | `host.platform` | `windows`、`macos`、`linux`（其他非空值按 Linux），留空显示“系统未填” |
+| 项目图形 | `project.purpose` | `proxy`、`ingress`、`storage`、`account`、`ai`、`devops`、`monitor`、`messaging`、`docs`、`media`、`business` |
+| 项目颜色 | `project.language` | `typescript`、`javascript`、`python`、`go`、`rust`、`java`、`php`、`shell`、`html`；现成软件留空 |
+| 项目底色 | 实例的 `runtime` | `compose`、`systemd`、`cron`、`binary`、`external` |
+| 项目大小 | `project.level` | 90 及以上为大，60 以下为小，其余与未填为中 |
+| 虚线与 `</>` 角标 | 实例的 `deploy`、`code_path` | 只有源码为虚线空心，部署并含源码带角标 |
+| 代码平台 | 仓库地址的域名、`host.code_platform` | 内置识别 GitHub、GitLab 与 CNB 公共站点；自建平台的 `type` 可填 `gitlab`、`gitea`，`domains` 中的多个域名合并为一个节点；未登记的域名直接显示域名 |
+
+`purpose`、`language` 不做写入校验，未识别的取值按未填显示。取值定义在 `web/src/map/vocab.ts`，增加取值时同步更新图形、颜色与本表。
 
 ## 3. 标签、授权模板与读写安全边界
 
@@ -133,6 +150,7 @@ SQLite 启用 `WAL` 日志模式、`busy_timeout = 5000`、`foreign_keys = ON`�
 | `blobs` | `sha256`（主键）、`size`、`created_at` | 已落盘的内容寻址文件块登记表 |
 | `admin_sessions` | `token_hash`（主键）、`created_at`、`expires_at`、`last_seen_at` | Web 后台管理员登录会话，修改管理员密码后全部清理 |
 | `audit_logs` | `id`、`ts`、`actor_type`（`admin`/`env`/`anon`）、`env_id`、`env_name`、`action`、`asset_kind`、`asset_slug`、`revision`、`status`、`remote_ip`、`detail`；索引 `(env_id, asset_kind, ts)`、`(ts DESC)` | 全量访问与变更审计；按 `env_id + asset_kind='credential'` 可即时列出某环境读取过的全部凭据 |
+| `map_positions` | `node`（主键，`host/<slug>` 或 `forge/<域名>`）、`x`、`y`、`updated_at` | 资产地图中手动拖动过的节点位置 |
 
 ## 5. 环境端 `ar.py` 设计
 

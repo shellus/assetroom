@@ -7,6 +7,7 @@ import {
   FileClock,
   Layers,
   LogOut,
+  Map as MapIcon,
   Menu as MenuIcon,
   MonitorSmartphone,
   Moon,
@@ -50,6 +51,11 @@ export function AppShellLayout({
       label: '资产库',
       icon: <Boxes size={17} />,
       badge: totalAssets,
+    },
+    {
+      to: '/map',
+      label: '地图',
+      icon: <MapIcon size={17} />,
     },
     {
       to: '/environments',

@@ -114,6 +114,15 @@ CREATE TABLE audit_logs (
 CREATE INDEX idx_audit_logs_ts ON audit_logs(ts DESC, id DESC);
 CREATE INDEX idx_audit_logs_env_kind ON audit_logs(env_id, asset_kind, ts DESC);
 `,
+	// Migration 2: 资产地图中手动拖动过的节点位置（纯界面状态，不属于资产内容）
+	`
+CREATE TABLE map_positions (
+	node       TEXT PRIMARY KEY,
+	x          REAL NOT NULL,
+	y          REAL NOT NULL,
+	updated_at INTEGER NOT NULL
+);
+`,
 }
 
 type builtinTemplateSeed struct {

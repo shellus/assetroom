@@ -11,13 +11,14 @@ interface AssetDrawerProps {
   onClose: () => void;
   onChanged: () => void;
   linkTo: (kind: string, slug: string) => string;
+  backLabel?: string;
 }
 
 /** 点到这些元素时由它们自己处理，不当作“点空白处关闭” */
-const KEEP_OPEN = '.asset-drawer, [data-portal], a, button, label, input, select, textarea, [role="option"]';
+const KEEP_OPEN = '.asset-drawer, .map-canvas, [data-portal], a, button, label, input, select, textarea, [role="option"]';
 
 /** 右侧详情：不遮住列表，可以直接点其他卡片切换；手机上占满全屏 */
-export function AssetDrawer({ kind, slug, meta, onClose, onChanged, linkTo }: AssetDrawerProps) {
+export function AssetDrawer({ kind, slug, meta, onClose, onChanged, linkTo, backLabel = '返回列表' }: AssetDrawerProps) {
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -54,7 +55,7 @@ export function AssetDrawer({ kind, slug, meta, onClose, onChanged, linkTo }: As
           leftSection={<ArrowLeft size={20} />}
           onClick={onClose}
         >
-          返回列表
+          {backLabel}
         </Button>
         <ActionIcon className="drawer-close" variant="subtle" color="gray" size={38} aria-label="关闭" onClick={onClose}>
           <X size={20} />
